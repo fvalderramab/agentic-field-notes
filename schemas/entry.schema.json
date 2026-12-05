@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fvalderramab/agentic-field-notes/blob/main/schemas/entry.schema.json",
+  "title": "Knowledge-base entry frontmatter",
+  "description": "YAML frontmatter of entries/<area>/<ID>-<slug>.md. Rules that span fields or files (dates, evidence basis, references, sections) live in scripts/validate.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "summary",
+    "status",
+    "evidence",
+    "claim_type",
+    "applies_to",
+    "sources",
+    "captured",
+    "last_verified",
+    "review_by",
+    "volatility",
+    "tags"
+  ],
+  "properties": {
+    "id": {
+      "description": "Area prefix + 4 digits, e.g. CTX-0007. The prefix must match the entry's folder.",
+      "$ref": "#/$defs/entryId"
+    },
+    "title": { "type": "string", "minLength": 10, "maxLength": 120 },
+    "summary": {
+      "description": "One sentence, in your own words.",
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 280
+    },
+    "status": {
+      "description": "unverified: captured, not tested here. tried: tested at least once. adopted / rejected / deprecated / superseded: set by a human only.",
+      "enum": ["unverified", "tried", "adopted", "rejected", "deprecated", "superseded"]
+    },
+    "evidence": {
+      "description": "E1 official, E2 measured, E3 multi-practitioner, E4 single practitioner, E5 unverified. Can't be better than the sources support.",
+      "enum": ["E1", "E2", "E3", "E4", "E5"]
+    },
+    "claim_type": { "enum": ["practice", "feature-fact", "concept", "anti-pattern"] },
+    "applies_to": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/appliesTo" }
+    },
+    "tested_on": {
+      "description": "Most recent test runs. Required when status is tried, adopted or rejected.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/testRecord" }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "captured": { "$ref": "#/$defs/date" },
+    "last_verified": { "$ref": "#/$defs/date" },
+    "review_by": {
+      "description": "After last_verified and at most 90 / 180 / 365 days later for high / medium / low volatility.",
+      "$ref": "#/$defs/date"
+    },
+    "volatility": {
+      "description": "Review window: high 90 days, medium 180 days, low 365 days.",
+      "enum": ["high", "medium", "low"]
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+    },
+    "related": {
+      "description": "Entry or experiment IDs. Each must exist.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/entryId" }
+    },
+    "superseded_by": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Z]{3}-[0-9]{4}$"
+    },
+    "deprecated_reason": {
+      "type": ["string", "null"],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "superseded" } }, "required": ["status"] },
+      "then": { "required": ["superseded_by"], "properties": { "superseded_by": { "type": "string" } } },
+      "else": { "properties": { "superseded_by": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "deprecated" } }, "required": ["status"] },
+      "then": { "required": ["deprecated_reason"], "properties": { "deprecated_reason": { "type": "string" } } }
+    },
+    {
+      "if": {
+        "properties": { "status": { "enum": ["tried", "adopted", "rejected"] } },
+        "required": ["status"]
+      },
+      "then": { "required": ["tested_on"], "properties": { "tested_on": { "type": "array", "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "claim_type": { "const": "feature-fact" } }, "required": ["claim_type"] },
+      "then": { "properties": { "volatility": { "const": "high" } } }
+    }
+  ],
+  "$defs": {
+    "entryId": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]{4}$" },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "appliesTo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool"],
+      "properties": {
+        "tool": { "enum": ["claude-code", "claude-code-action", "claude-agent-sdk", "generic"] },
+        "versions": {
+          "description": "Space-separated comparators on x.y.z versions (all must hold), e.g. \">=2.1.300 <2.2.0\", or \"*\".",
+          "type": "string",
+          "pattern": "^(\\*|(>=|<=|>|<|=)?[0-9]+\\.[0-9]+\\.[0-9]+( (>=|<=|>|<|=)?[0-9]+\\.[0-9]+\\.[0-9]+)*)$"
+        },
+        "models": {
+          "description": "Full model IDs; * is allowed as a wildcard, e.g. claude-opus-5-*.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^claude-[a-z0-9*]+(-[a-z0-9*]+)*(\\[1m\\])?$" }
+        }
+      },
+      "if": { "properties": { "tool": { "const": "generic" } }, "required": ["tool"] },
+      "else": { "required": ["versions"] }
+    },
+    "testRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "version", "model", "date"],
+      "properties": {
+        "tool": { "enum": ["claude-code", "claude-code-action", "claude-agent-sdk"] },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "model": {
+          "description": "Full model ID such as claude-opus-5-5. Aliases (opus, sonnet, fable) change meaning over time and are rejected.",
+          "type": "string",
+          "pattern": "^claude-(?=[a-z0-9-]*[0-9])[a-z0-9]+(-[a-z0-9]+)*(\\[1m\\])?$"
+        },
+        "date": { "$ref": "#/$defs/date" },
+        "experiment": {
+          "description": "Experiment that produced this result; counts as an E2 basis.",
+          "type": "string",
+          "pattern": "^EXP-[0-9]{4}$"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "type", "level", "accessed"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "type": {
+          "enum": ["docs", "changelog", "paper", "blog", "talk", "video", "podcast", "social", "thread", "repo"]
+        },
+        "level": {
+          "description": "What this source supports on its own: E1 official, E2 measured, E4 practitioner, E5 unverified. E3 is a property of a claim, never of one source.",
+          "enum": ["E1", "E2", "E4", "E5"]
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "author": { "type": "string", "minLength": 1 },
+        "affiliation": { "type": "string", "minLength": 1 },
+        "published": {
+          "description": "YYYY, YYYY-MM or YYYY-MM-DD. Optional because many docs pages carry no date.",
+          "type": ["string", "integer"],
+          "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$",
+          "minimum": 1990,
+          "maximum": 2100
+        },
+        "accessed": {
+          "description": "When you read it.",
+          "$ref": "#/$defs/date"
+        },
+        "version": {
+          "description": "Version of the source itself: a changelog version, an arXiv version such as v3.",
+          "type": "string",
+          "minLength": 1
+        },
+        "quote": {
+          "description": "Two sentences at most, attributed.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "timestamp": {
+          "description": "[H:]MM:SS into a talk, video or podcast.",
+          "type": "string",
+          "pattern": "^([0-9]{1,2}:)?[0-5]?[0-9]:[0-5][0-9]$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "level": { "enum": ["E2", "E4"] } }, "required": ["level"] },
+          "then": { "required": ["author"] }
+        },
+        {
+          "if": { "required": ["timestamp"] },
+          "then": { "properties": { "type": { "enum": ["talk", "video", "podcast"] } } }
+        }
+      ]
+    }
+  }
+}

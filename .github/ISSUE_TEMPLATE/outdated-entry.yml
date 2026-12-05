@@ -1,0 +1,31 @@
+name: Report an outdated entry
+description: An entry no longer matches the current docs, versions or test results.
+title: "Outdated: "
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Entry ID
+      placeholder: CTX-0001
+    validations:
+      required: true
+  - type: textarea
+    id: what-changed
+    attributes:
+      label: What changed
+      description: Which release, docs change or result makes the entry wrong or stale?
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A link to the changelog entry, docs page or test result, with its date.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Claude Code version and model
+      description: What you were running when you noticed, if it applies.
+      placeholder: 2.1.337, claude-opus-5-5

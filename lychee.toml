@@ -1,0 +1,26 @@
+# Link checking for `npm run links:offline` (internal links only), `npm run links`
+# (everything) and CI. Option reference: `lychee --help` (lychee 0.24.2).
+
+cache = true
+max_cache_age = "1d"
+max_retries = 3
+retry_wait_time = 2
+timeout = 20
+
+# 429 means rate-limited, not broken.
+accept = ["200..=299", "429"]
+
+# Check #anchors, such as README.md#license, against the target's headings.
+include_fragments = "anchor-only"
+
+# Sites that block automated checks. CONTRIBUTING.md says to re-check these by hand.
+exclude = [
+  '^https?://(www\.)?(x|twitter)\.com/',
+  '^https?://([a-z]+\.)?linkedin\.com/',
+  '^https?://(www\.|m\.)?youtube\.com/',
+  '^https?://youtu\.be/',
+]
+
+# Fixture entries use placeholder URLs. .gitignore already keeps meta/, inbox/
+# and node_modules/ out, because lychee honors it.
+exclude_path = ['(^|/)tests/fixtures/']

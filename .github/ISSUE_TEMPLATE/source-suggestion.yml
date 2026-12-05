@@ -1,0 +1,41 @@
+name: Suggest a source
+description: Point to a talk, paper, post or docs page that makes a claim worth grading.
+title: "Source: "
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      description: The primary source if there is one, for example the talk rather than a video summarizing it.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: source-type
+    attributes:
+      label: Source type
+      options:
+        - docs
+        - changelog
+        - paper
+        - blog
+        - talk
+        - video
+        - podcast
+        - social
+        - thread
+        - repo
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim
+      description: The claim in your own words, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's worth grading
+      description: What it would change about how people use Claude Code, and anything you know that contradicts it.

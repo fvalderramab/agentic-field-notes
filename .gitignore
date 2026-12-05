@@ -1,0 +1,20 @@
+# Dependencies and caches
+node_modules/
+.lycheecache
+
+# Private research notes, kept local until their claims are graded into entries
+meta/
+
+# Raw third-party material stays on your machine; only summaries get committed
+inbox/*
+!inbox/README.md
+
+# Personal Claude Code files
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/agent-memory-local/
+
+# Secrets and OS noise
+.env
+.env.*
+.DS_Store
