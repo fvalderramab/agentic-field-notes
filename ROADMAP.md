@@ -1,8 +1,10 @@
 # Roadmap
 
-Last updated: 2026-12-05, at the start of M2.
+Last updated: 2026-12-05, at the start of M3.
 
-## The goal
+## The goals
+
+### 1. The product
 
 This repo produces what I use to start and run new projects with Claude Code:
 
@@ -12,11 +14,25 @@ This repo produces what I use to start and run new projects with Claude Code:
 2. **A new-project playbook:** alignment and a PRD, vertical slices with pass/fail checks, an autonomy level per task, review, and a `/retro` that feeds lessons back into this repo.
 3. **Tooling:** `/bootstrap` applies the baseline plus chosen overlays to a new repo, and `/sync-setup` pulls later setup changes into existing projects.
 
-The entries and experiments are the evidence behind the product, not the product. Every setup and playbook item cites the entries that justify it, and research is chosen by what the setup needs.
+The entries and experiments are the evidence behind the product, not the product. Every setup and playbook item cites the entries that justify it. Research is chosen by what the setup needs, and by the tips I use day to day (goal 2).
 
 **Unattended work is a priority:** the aim is that I'm not the bottleneck while I'm at work or asleep. It gets researched and tested, not assumed.
 
 **Plans:** v1 uses only features available on individual plans (Pro and above). Team- and Enterprise-only features, such as organization Code Review and self-hosted environments, are out of scope.
+
+### 2. Learning from it
+
+I'm learning Claude Code while I build this, so the repo has to teach as well as configure:
+
+- **Every setup item and playbook step explains itself** in plain language: what it does, why, how I use it, and when not to. The validator checks that each item has these four parts (M3).
+- **`TIPS.md` collects practical tips** on using Claude Code well, kept current and drawn from several authorities rather than one person. Each tip links to the graded entries behind it and says who said it. It is written by hand in M3 and generated from entries alongside INDEX.md in M4.
+- **Tips come from primary sources.** A compilation such as howborisusesclaudecode.com, or an explainer video that relays what someone said, is a lead: the statements it points to get captured and graded, and the compilation is cited only as a secondary source.
+
+TIPS.md isn't a digest: it's a view over graded entries, so monthly digests stay in v1.1.
+
+### 3. A guide for me
+
+[GUIDE.md](GUIDE.md) holds a step-by-step checklist for each thing I do by hand: capturing a source, reviewing and approving a pull request, starting a project, running a retro, pulling setup updates, and handling a new Claude Code release. Each checklist is written in the milestone that builds its workflow.
 
 ## What v1 means
 
@@ -31,16 +47,24 @@ v1 is done when:
 
 ## The pilot: a career toolkit
 
-A separate repo, started in M3. It:
+A separate private repo (`career-toolkit`), started in M3. It:
 
 - keeps a master profile as the single source of truth
-- ingests job postings from pasted text, public job-board URLs, and scraping of recent postings
-- scores fit, with reasons
+- ingests job postings from pasted text, job alert emails, official job-board APIs (Greenhouse, Lever, Ashby), and remote-job APIs or feeds; no scraping
+- scores fit with reasons and ranks postings, because the time to save is reading them: ranking matters more than volume
 - generates a tailored CV and cover letter, checked by a no-fabrication eval against the profile
 - renders PDFs
 - tracks applications
 
 Applying stays manual.
+
+**My preferences, open to challenge in the alignment step:**
+
+- **Stack:** Python, run with uv. The work is I/O and text rather than compute, and I know Python; Rust would add little here.
+- **No LLM API if possible:** Claude Code skills do the judgment (fit scoring, tailoring) and Python does everything deterministic. An API key, such as for DeepSeek, is used only if a slice truly needs one.
+- **The real profile stays on my machine:** in a gitignored `private/` folder, with a check that fails if anything in it is ever tracked. Fixtures are synthetic.
+- **Prior art:** my existing job-search skill already scores postings. The toolkit reuses its rubric, hard filters, deduplication, ranked output and safety rules, but not its LinkedIn browsing.
+- **Time varies:** every slice must be safe to stop anywhere, with its state written down.
 
 **Its first week shapes baseline v0.** The PRD decides the slices; likely first ones:
 
@@ -52,14 +76,17 @@ Applying stays manual.
 **Baseline v0 candidates**, each to be backed by entries in M3:
 
 1. Minimal instructions: AGENTS.md is canonical and CLAUDE.md imports it. Both hold only what the code can't tell an agent.
-2. One check command for every deterministic check (lint, types, tests, evals). A Stop gate runs it, and CI runs it on every pull request.
-3. Guardrails chosen by reversibility: no reading secrets; no force pushes, labels or merges; pushes ask first.
-4. Sensitive data: the real profile and API keys stay out of git, and fixtures are synthetic.
-5. A PRD template and an alignment-interview skill.
-6. A slice template with pass/fail checks, evals for LLM output, and an autonomy level.
-7. One branch and one pull request per slice.
+2. One check command for every deterministic check (lint, types, tests, evals). A Stop gate runs it.
+3. CI runs the same check on every pull request.
+4. Guardrails chosen by reversibility: no reading secrets; no force pushes, labels or merges; pushes ask first.
+5. Sensitive data: the real profile and API keys stay in a gitignored `private/` folder, and fixtures are synthetic.
+6. Progress notes: before a session ends, the slice file records where it stopped and what comes next, so work can stop anywhere.
+7. A PRD template and an alignment-interview skill.
+8. A slice template and skill: pass/fail checks, evals for LLM output, an autonomy level, and one branch and one pull request per slice.
 
-**For the pilot's alignment step to settle:** the stack, the LLM backend and where its key lives, where the real profile lives, which job sources are allowed (terms of service and robots.txt), and repo visibility. Slices that touch real personal data stay local; slices on synthetic data are the L2 candidates.
+Each item gets its plain-language explanation (goal 2). [milestones/M3.md](milestones/M3.md) names the entries and sources planned for each.
+
+**For the pilot's alignment step to settle:** how success is measured, the stack and its check command, whether any LLM API is needed, the profile's format, which job sources are allowed (terms of service and robots.txt), how posting text is handled as untrusted input, storage, and repo visibility. [milestones/M3.md](milestones/M3.md) has the full list. Slices that touch real personal data stay local; slices on synthetic data are the L2 candidates.
 
 **After v1 (v1.1), on the toolkit's own timeline:**
 
@@ -73,13 +100,13 @@ M1, the skeleton, schema, validator and CI, is done.
 | | Scope | Exit | Estimate |
 | --- | --- | --- | --- |
 | **M2** | Goal and conventions; capture machinery; `setups/` and `playbooks/` structure; manifest schema with evidence-link checks; autonomy levels defined; hooks; the CI human gate | `npm run check` passes; smoke tests pass | 11–15 h |
-| **M3** | Baseline v0 and its entries; manifest `files`, modes and `settings` checks; the playbook steps "align and write the PRD" and "slice with pass/fail checks and a level", with their skills; `/bootstrap` as a deterministic apply script plus a lockfile | The toolkit repo bootstrapped, with its PRD and first slices written | 13–17 h |
-| **M4** | Toolkit slices at L0/L1; the playbook's review and retro steps, with `/retro`; retro intake in `/capture`; `/sync-setup`; generated INDEX.md; an L1 overlay if the pilot needs one; EXP-0001 (the completion gate); decide whether `claude plugin eval` becomes the experiment harness | Retro-driven changes reach the toolkit through `/sync-setup`; EXP-0001 has results | 12–16 h, plus pilot time |
+| **M3** | Baseline v0 and its entries; manifest `files`, modes and `settings` checks, and a check that every item explains itself; the playbook steps "align and write the PRD" and "slice with pass/fail checks and a level", with their skills; `/bootstrap` as a deterministic apply script plus a lockfile; TIPS.md; GUIDE.md with its first three checklists. Chunks and their state: [milestones/M3.md](milestones/M3.md) | The toolkit repo bootstrapped, with its PRD and first slices written | 18–22 h |
+| **M4** | Toolkit slices at L0/L1; the playbook's review and retro steps, with `/retro`; retro intake in `/capture`; `/sync-setup`; INDEX.md and TIPS.md generated from entries; GUIDE checklists for the retro, pulling setup updates and promoting an entry; an L1 overlay if the pilot needs one; EXP-0001 (the completion gate); decide whether `claude plugin eval` becomes the experiment harness | Retro-driven changes reach the toolkit through `/sync-setup`; EXP-0001 has results | 12–16 h, plus pilot time |
 | **M5** | L2 research and overlay: a cloud session vs. a local background session in a worktree with the sandbox, notifications, CI as the hard gate. EXP-0002 on toolkit slices with synthetic data | At least 4 toolkit slices delivered as pull requests at L2 | 12–16 h |
 | **M6** | L3 research and overlay: cloud scheduled tasks, Projects, `/goal` with limits, local scheduled tasks. Dogfood on this repo first, with a weekly docs-only pull request carrying the stale report and the changelog check; then overnight toolkit slices. EXP-0003 | 5 or more nights recorded; L3 adopted or rejected, with reasons | 10–14 h, plus calendar time |
-| **M7** | Freshness: `/verify-entry`, `/review-stale`, the stale-report workflow, and the Claude Code changelog check scheduled through M6's mechanism. README, upstream contributions, tag v1.0.0 | The v1 criteria are met | 6–10 h |
+| **M7** | Freshness: `/verify-entry`, `/review-stale`, the stale-report workflow, and the Claude Code changelog check scheduled through M6's mechanism, with its GUIDE checklist. README, upstream contributions, tag v1.0.0 | The v1 criteria are met | 6–10 h |
 
-The total is about 64–88 hours, up from 40–60 in the first plan, because of the pilot and the unattended research.
+The total is about 69–93 hours, up from 40–60 in the first plan, because of the pilot, the unattended research and the learning goals.
 
 ## Unattended research track
 
