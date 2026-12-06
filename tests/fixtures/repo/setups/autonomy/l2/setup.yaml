@@ -11,3 +11,9 @@ items:
   - id: fixture-pr-only
     title: "Fixture item backed by two entries"
     justified_by: [CTX-0001, HKS-0001]
+    settings:
+      hooks:
+        PostToolUse:
+          - matcher: "Write|Edit"
+            hooks:
+              - { type: command, command: 'sh "$CLAUDE_PROJECT_DIR/.claude/hooks/check.sh" --quick' }

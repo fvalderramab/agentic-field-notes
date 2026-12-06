@@ -85,6 +85,15 @@ describe('validate-on-edit (PostToolUse)', () => {
     assert.equal(hook('validate-on-edit', root, written(root, A)).status, 0);
     assert.equal(hook('validate-on-edit', root, written(root, 'README.md')).status, 0);
   });
+
+  test('checks a manifest when its README is written', () => {
+    const root = copyFixture();
+    const readme = path.join(root, 'setups/baseline/README.md');
+    fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace('**Why:** the tests need permissions and a hook.', ''));
+    const out = hook('validate-on-edit', root, written(root, 'setups/baseline/README.md'));
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /EXPLAIN_MISSING .*fixture-gate/);
+  });
 });
 
 describe('stop-check (Stop)', () => {

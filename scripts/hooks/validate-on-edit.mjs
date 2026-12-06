@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // PostToolUse hook for Write and Edit. After Claude writes an entry or a
 // setup or playbook manifest, it validates that file and, on findings, exits 2
-// with them on stderr, so Claude fixes them right away. The write has already
+// with them on stderr, so Claude fixes them right away. Writing a manifest's
+// README or one of its files/ re-validates that manifest, since its checks
+// cover both. The write has already
 // happened; this is feedback, not a block. A hook's matcher sees tool names
 // only, so this script checks the path itself.
 
@@ -10,7 +12,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { isEntryPath } from '../lib/gate.mjs';
-import { isManifestPath } from '../lib/manifests.mjs';
+import { isManifestPath, owningManifest } from '../lib/manifests.mjs';
 import { validateRepo } from '../validate.mjs';
 import { projectDir, readHookInput, relativeInside } from './lib.mjs';
 
@@ -18,8 +20,10 @@ import { projectDir, readHookInput, relativeInside } from './lib.mjs';
 export function findingsFor(input, root) {
   const file = input.tool_input?.file_path;
   if (typeof file !== 'string') return [];
-  const rel = relativeInside(root, file);
-  if (rel === null || !(isEntryPath(rel) || isManifestPath(rel))) return [];
+  let rel = relativeInside(root, file);
+  if (rel === null) return [];
+  if (!isEntryPath(rel) && !isManifestPath(rel)) rel = owningManifest(root, rel);
+  if (rel === null) return [];
   const abs = path.join(root, rel);
   if (!fs.existsSync(abs)) return [];
   const { findings } = validateRepo({ root, files: [abs] });
