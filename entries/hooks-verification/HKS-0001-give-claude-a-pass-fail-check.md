@@ -37,7 +37,7 @@ last_verified: 2026-12-06
 review_by: 2027-06-04
 volatility: medium
 tags: [verification, checks, definition-of-done]
-related: [HKS-0002, HKS-0003]
+related: [HKS-0002, HKS-0003, WFL-0003]
 ---
 
 ## Claim
