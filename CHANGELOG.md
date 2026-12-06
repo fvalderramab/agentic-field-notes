@@ -35,6 +35,15 @@ All notable changes to this repository, including entry status changes, are reco
   - deny rules for force pushes, merges and labels
 
 - **Guide:** `GUIDE.md`, with checklists for capturing a source (including ways to get a video's words) and for reviewing and approving a pull request, and an outline of the rest.
+- **First entries**, all E1 from the Claude Code docs, captured for baseline v0:
+  - CTX-0001: instruction files hold only what Claude can't find in the repo
+  - CTX-0002: keep AGENTS.md canonical and import it from CLAUDE.md
+  - HKS-0001: give Claude a pass/fail check it can run
+  - HKS-0002: a Stop hook that exits 2 keeps Claude working, but a broken one doesn't block
+  - PRM-0001: deny rules hold in every mode, but match tool calls, not intent
+  - SKL-0001: put workflows you start yourself in a skill with `disable-model-invocation`
+  - WFL-0001: have Claude interview you into a spec, then build it in a fresh session
+- **Tips:** `TIPS.md`, with tips grouped by situation, each linked to its entry and evidence level.
 - **Milestone tracking:** `milestones/M3.md` splits M3 into chunks, one pull request each, and records the baseline v0 plan, the manifest and `/bootstrap` designs, the pilot's alignment topics, and where each chunk stopped.
 
 ### Changed
@@ -46,4 +55,4 @@ All notable changes to this repository, including entry status changes, are reco
 - **markdownlint:** a frontmatter `name` counts as a file's first heading, as `title` already did.
 - **Goals:** ROADMAP.md adds two goals beside the product. The repo teaches: each setup item and playbook step will explain itself, and a TIPS.md will collect multi-source tips backed by entries. GUIDE.md holds the maintainer's checklists. M3's scope and estimate grow to match.
 - **Pilot:** job sources are now pasted text, alert emails, official job-board APIs and remote-job feeds, with no scraping. It leans towards Python, uses no LLM API, keeps the real profile in a gitignored `private/` folder, and reuses an existing job-search skill's rubric.
-- **Research priority:** tips that change how the maintainer works day to day count as a need. Compilations and explainers are leads to primary sources.
+- **Research priority:** tips that change how the maintainer works day to day count as a need. Compilations and explainers are leads to primary sources. `/capture` counts such tips as a need, and its summary suggests the TIPS.md line.

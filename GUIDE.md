@@ -35,7 +35,7 @@ Each checklist is written in the milestone that builds its workflow. The ones no
    - The evidence level fits: E1 only for first-party sources.
    - "Why it matters" names a real setup need or tip.
 9. **Make any gated change yourself** if you agree with it, such as a promotion or E2. The status-gate hook asks you to confirm.
-10. **If it's a tip I'll use,** add a line to TIPS.md under the right situation, linking the entry. TIPS.md arrives in M3.
+10. **If it's a tip I'll use,** add a line to [TIPS.md](TIPS.md) under the right situation, linking the entry. `/capture` suggests the line in its summary.
 11. **Finish:** run `npm run check`, add a CHANGELOG line, commit, push, and open a pull request. Then review it with checklist 2.
 
 ## 2. I review and approve a pull request

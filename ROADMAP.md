@@ -25,7 +25,7 @@ The entries and experiments are the evidence behind the product, not the product
 I'm learning Claude Code while I build this, so the repo has to teach as well as configure:
 
 - **Every setup item and playbook step explains itself** in plain language: what it does, why, how I use it, and when not to. The validator checks that each item has these four parts (M3).
-- **`TIPS.md` collects practical tips** on using Claude Code well, kept current and drawn from several authorities rather than one person. Each tip links to the graded entries behind it and says who said it. It is written by hand in M3 and generated from entries alongside INDEX.md in M4.
+- **[TIPS.md](TIPS.md) collects practical tips** on using Claude Code well, kept current and drawn from several authorities rather than one person. Each tip links to the graded entries behind it and says who said it. It is written by hand in M3 and generated from entries alongside INDEX.md in M4.
 - **Tips come from primary sources.** A compilation such as howborisusesclaudecode.com, or an explainer video that relays what someone said, is a lead: the statements it points to get captured and graded, and the compilation is cited only as a secondary source.
 
 TIPS.md isn't a digest: it's a view over graded entries, so monthly digests stay in v1.1.
