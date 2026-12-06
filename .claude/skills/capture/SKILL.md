@@ -45,6 +45,9 @@ Fill in each entry as follows:
 - **Dates:** `accessed` is today. Add `published` when the source shows a date.
 - **`review_by`:** `last_verified` plus 90, 180 or 365 days for high, medium or low volatility. Feature facts are always high.
 - **Quotes:** use only the source-reader's quote candidates, verbatim: at most two sentences and 300 characters, with a timestamp for talks, videos and podcasts. Everything else goes in your own words.
+  - Quotes from docs and changelogs may go into the entry.
+  - A quote from a person, such as a speaker or an author, is a change only the maintainer makes (CONTRIBUTING.md). Don't write it into the entry. Paraphrase instead, with the timestamp in the Evidence section, and list the quote in your summary for the maintainer to add.
+  - Don't quote auto-captions that contain recognition errors.
 - **Why it matters:** name the need the claim serves: an item in `setups/` or `playbooks/`, an open question in `ROADMAP.md`, or the tip it backs.
 - **History:** `- <today>: captured from <source title> (unverified, E<n>).`
 
@@ -58,7 +61,7 @@ Run `npm run validate -- <path>` for each new or changed entry, and fix every fi
 - Print a summary:
   - each entry: its ID, title, evidence level and the need it serves
   - any tip line to add to `TIPS.md`, with the entry it links
-  - proposed gated changes for the user to make, such as E2 or a status promotion
+  - proposed gated changes for the user to make, such as E2, a status promotion, or a quote from a person
   - claims you skipped, and why
   - the source-reader's flags
 - Don't commit, push or open a pull request.

@@ -43,6 +43,14 @@ All notable changes to this repository, including entry status changes, are reco
   - PRM-0001: deny rules hold in every mode, but match tool calls, not intent
   - SKL-0001: put workflows you start yourself in a skill with `disable-model-invocation`
   - WFL-0001: have Claude interview you into a spec, then build it in a fresh session
+- **More entries**, from Lydia Hallie's talk, Anthropic's harness post, the auto-mode docs and GitHub's docs, all E1:
+  - AUT-0001: auto mode is a classifier behind your permission rules, and it may push to main
+  - HKS-0003: run the same checks in CI on every pull request
+  - PRM-0002: choose what to deny by whether you could undo it
+  - PRM-0003: keep secrets and personal data out of git, because pushed data can't be fully removed
+  - WFL-0002: keep a progress file and commit each step, so a fresh session can pick up
+  - WFL-0003: work on one feature at a time, each with its own pass/fail status
+  - CTX-0001 gains Hallie's talk and an E2 study (Gloaguen et al.), and PRM-0001 now limits the sandbox to shell commands
 - **Tips:** `TIPS.md`, with tips grouped by situation, each linked to its entry and evidence level.
 - **Milestone tracking:** `milestones/M3.md` splits M3 into chunks, one pull request each, and records the baseline v0 plan, the manifest and `/bootstrap` designs, the pilot's alignment topics, and where each chunk stopped.
 
@@ -55,4 +63,4 @@ All notable changes to this repository, including entry status changes, are reco
 - **markdownlint:** a frontmatter `name` counts as a file's first heading, as `title` already did.
 - **Goals:** ROADMAP.md adds two goals beside the product. The repo teaches: each setup item and playbook step will explain itself, and a TIPS.md will collect multi-source tips backed by entries. GUIDE.md holds the maintainer's checklists. M3's scope and estimate grow to match.
 - **Pilot:** job sources are now pasted text, alert emails, official job-board APIs and remote-job feeds, with no scraping. It leans towards Python, uses no LLM API, keeps the real profile in a gitignored `private/` folder, and reuses an existing job-search skill's rubric.
-- **Research priority:** tips that change how the maintainer works day to day count as a need. Compilations and explainers are leads to primary sources. `/capture` counts such tips as a need, and its summary suggests the TIPS.md line.
+- **Research priority:** tips that change how the maintainer works day to day count as a need. Compilations and explainers are leads to primary sources. `/capture` counts such tips as a need, and its summary suggests the TIPS.md line. It also proposes quotes from people for the maintainer to add rather than writing them, as CONTRIBUTING.md requires.

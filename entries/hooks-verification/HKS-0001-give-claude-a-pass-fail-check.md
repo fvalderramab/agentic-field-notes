@@ -16,12 +16,28 @@ sources:
     affiliation: Anthropic
     accessed: 2026-12-06
     quote: "Give Claude something it can run that comes back pass or fail. Once it has that, it can keep going on its own and you don't have to watch."
+  - url: https://ai.engineer/talks/vlfCjWuv4es-rethinking-claude-code-best-practices
+    type: talk
+    level: E1
+    title: "Rethinking Claude Code Best Practices"
+    author: "Lydia Hallie"
+    affiliation: Anthropic
+    accessed: 2026-12-06
+    timestamp: "11:34"
+  - url: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents
+    type: blog
+    level: E1
+    title: "Effective harnesses for long-running agents"
+    author: "Justin Young"
+    affiliation: Anthropic
+    published: 2025-11-26
+    accessed: 2026-12-06
 captured: 2026-12-06
 last_verified: 2026-12-06
 review_by: 2027-06-04
 volatility: medium
 tags: [verification, checks, definition-of-done]
-related: [HKS-0002]
+related: [HKS-0002, HKS-0003, WFL-0003]
 ---
 
 ## Claim
@@ -40,6 +56,8 @@ Without a check, "done" is whatever Claude believes, and you have to verify ever
   2. `/goal <condition>` (a separate model judges after each turn)
   3. a Stop hook that runs the check and blocks the stop until it passes (the harness enforces; see the hooks docs)
   4. review by someone who didn't write the code
+- Make the first check one that tells the intended behavior apart from a plausible wrong result. For a login migration, that's "existing sessions survive", which a run that logs everyone out then fails.
+- Ask Claude to test as a user would: through the browser, the CLI or the API, end to end. Unit tests alone can pass on a feature that doesn't work.
 - Ask for evidence, not a claim: the command Claude ran and its output, or a screenshot. For a session nobody watched, that's all you have.
 
 ## Evidence
@@ -51,6 +69,19 @@ Without a check, "done" is whatever Claude believes, and you have to verify ever
   - It warns that "all tests pass" on its own tells you little, and that reading the output is faster than rerunning the check.
 
   This is official guidance, with no data.
+- **Lydia Hallie, "Rethinking Claude Code Best Practices"** (Anthropic, accessed 2026-12-06):
+  - Around 11:21–12:19, she shows the same prompt producing three reasonable-looking but different results.
+  - She recommends verification points that come back pass or fail, such as tests, a build or a screenshot, so Claude keeps checking its own work. They are shorter to review than the whole change.
+  - The first check should rule out the plausible wrong result.
+  - A prompt is never a guarantee, so checks that must run belong in hooks.
+
+  These are first-party assertions, without data.
+- **Justin Young, "Effective harnesses for long-running agents"** (Anthropic, 2025-11-26, accessed 2026-12-06):
+  - Without explicit prompting, Claude made changes and tested them with unit tests or `curl`, but missed that features didn't work end to end.
+  - Prompted to test as a human user would, with browser automation, it mostly verified features well.
+  - Each session started with a basic end-to-end smoke test, to catch a broken state left by the previous one.
+
+  These are internal experiments with no numbers, run on the Claude Agent SDK rather than Claude Code.
 
 ## Caveats
 
@@ -61,3 +92,4 @@ Without a check, "done" is whatever Claude believes, and you have to verify ever
 ## History
 
 - 2026-12-06: captured from "Best practices for Claude Code" (unverified, E1).
+- 2026-12-06: added Lydia Hallie's talk and "Effective harnesses for long-running agents" as sources (unverified, E1).
