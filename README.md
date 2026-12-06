@@ -9,6 +9,7 @@ A tested setup and playbook for starting and running projects with Claude Code. 
 | [Setup](setups/) | One baseline plus small overlays along two axes: [autonomy level](setups/autonomy/README.md), from L0 supervised to L3 scheduled or long-running; and project type, added only when a real project needs one | Structure ready; baseline in M3 |
 | [Playbook](playbooks/) | Starting a new project: alignment and a PRD, vertical slices with pass/fail checks, an autonomy level per task, review, and a retro that feeds lessons back here | M3–M4 |
 | Tooling | `/bootstrap` applies the setup to a new repo; `/sync-setup` pulls later changes into existing projects | M3–M4 |
+| [Guide](GUIDE.md) | Step-by-step checklists for the work I do by hand: capturing a source, reviewing and approving a pull request, and more as each workflow is built | Started in M3 |
 | [Evidence](entries/) | One claim per entry, each with dated sources, an evidence level, the versions it applies to, test results from this repo, and a date by which to check it again | Machinery ready |
 
 [ROADMAP.md](ROADMAP.md) has the plan, the definition of v1, and the open research questions, above all on unattended work.
@@ -166,7 +167,9 @@ volatility: high
 
 | Path | Contents |
 | --- | --- |
-| [`ROADMAP.md`](ROADMAP.md) | Goal, v1 definition, milestones, research track |
+| [`ROADMAP.md`](ROADMAP.md) | Goals, v1 definition, milestones, research track |
+| [`GUIDE.md`](GUIDE.md) | Checklists for the maintainer's manual steps |
+| [`milestones/`](milestones/) | The current milestone's chunks and where each one stopped |
 | [`setups/`](setups/) | The product: baseline and overlays, each with a manifest |
 | [`playbooks/`](playbooks/) | Processes that use the setup, each with a manifest |
 | [`entries/`](entries/) | One claim per file, in eight area folders |

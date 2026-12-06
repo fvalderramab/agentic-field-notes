@@ -34,6 +34,9 @@ All notable changes to this repository, including entry status changes, are reco
   - Claude Code hooks: entry promotions ask first, edited entries and manifests are validated, only the `source-reader` subagent reads `inbox/`, Stop runs `npm run check`
   - deny rules for force pushes, merges and labels
 
+- **Guide:** `GUIDE.md`, with checklists for capturing a source (including ways to get a video's words) and for reviewing and approving a pull request, and an outline of the rest.
+- **Milestone tracking:** `milestones/M3.md` splits M3 into chunks, one pull request each, and records the baseline v0 plan, the manifest and `/bootstrap` designs, the pilot's alignment topics, and where each chunk stopped.
+
 ### Changed
 
 - **Product first:** README, CONTRIBUTING and the pull request template present the setup and playbook as the product and entries as its evidence; `playbooks/` is MIT-licensed like `setups/`.
@@ -41,3 +44,6 @@ All notable changes to this repository, including entry status changes, are reco
 - **Deferred:** `sources/` and `digests/` wait for v1.1.
 - **Validator:** shares its YAML and schema helpers with the manifest checks (`scripts/lib/`), and reports entries and manifests checked.
 - **markdownlint:** a frontmatter `name` counts as a file's first heading, as `title` already did.
+- **Goals:** ROADMAP.md adds two goals beside the product. The repo teaches: each setup item and playbook step will explain itself, and a TIPS.md will collect multi-source tips backed by entries. GUIDE.md holds the maintainer's checklists. M3's scope and estimate grow to match.
+- **Pilot:** job sources are now pasted text, alert emails, official job-board APIs and remote-job feeds, with no scraping. It leans towards Python, uses no LLM API, keeps the real profile in a gitignored `private/` folder, and reuses an existing job-search skill's rubric.
+- **Research priority:** tips that change how the maintainer works day to day count as a need. Compilations and explainers are leads to primary sources.
