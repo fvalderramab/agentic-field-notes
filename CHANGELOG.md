@@ -51,6 +51,13 @@ All notable changes to this repository, including entry status changes, are reco
   - WFL-0002: keep a progress file and commit each step, so a fresh session can pick up
   - WFL-0003: work on one feature at a time, each with its own pass/fail status
   - CTX-0001 gains Hallie's talk and an E2 study (Gloaguen et al.), and PRM-0001 now limits the sandbox to shell commands
+- **Practitioner entries**, from Matt Pocock's talk and skills, Lauren Tan's talk, and Barry Zhang and Mahesh Murag's talk on skills:
+  - CTX-0003: start each task in a fresh context, and keep the state in files
+  - HKS-0004: have a reviewer in a fresh context check the change before you do
+  - HKS-0005: turn a repeated correction into a check, not another instruction (E4)
+  - SKL-0002: give one general agent skills instead of building specialized agents
+  - WFL-0004: have Claude write the failing test first, then the code (E4)
+  - WFL-0001 and WFL-0003 gain Pocock's interview, PRD sections and vertical slices
 - **Tips:** `TIPS.md`, with tips grouped by situation, each linked to its entry and evidence level.
 - **Milestone tracking:** `milestones/M3.md` splits M3 into chunks, one pull request each, and records the baseline v0 plan, the manifest and `/bootstrap` designs, the pilot's alignment topics, and where each chunk stopped.
 
