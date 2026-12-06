@@ -58,6 +58,13 @@ All notable changes to this repository, including entry status changes, are reco
   - SKL-0002: give one general agent skills instead of building specialized agents
   - WFL-0004: have Claude write the failing test first, then the code (E4)
   - WFL-0001 and WFL-0003 gain Pocock's interview, PRD sections and vertical slices
+- **Baseline v0** (`setups/baseline/`): six items, each citing its entries and explained in plain language in the setup's README:
+  - `instructions`: AGENTS.md plus a CLAUDE.md that imports it
+  - `check-gate`: one `scripts/check`, enforced by a tested `sh` Stop hook that exits 2 and gives up after three tries
+  - `ci`: a workflow running `scripts/check` on every pull request
+  - `guardrails`: deny and ask rules chosen by whether an action can be undone
+  - `private-data`: a gitignored `private/` folder, and a check that fails if git tracks it or a `.env` file
+  - `progress`: commit and write "Where I stopped" before a session ends
 - **Manifest checks for files, settings and explanations:**
   - Setup items can ship `files`, each `managed` or `seeded` and optionally `executable`, from the setup's `files/` folder.
   - Setup items can carry a `settings` fragment: permission rules and command hooks.
@@ -67,6 +74,8 @@ All notable changes to this repository, including entry status changes, are reco
   - A matcher on an event that ignores matchers, such as Stop, is caught.
   - Every setup item and playbook step needs a README section with four parts: *What it does*, *Why*, *How I use it*, *When not to*.
   - Editing a manifest's README or one of its files re-validates the manifest.
+  - A label followed by a list counts as that part of the explanation.
+- **This repo's settings** exclude the template CLAUDE.md and AGENTS.md files under `setups/` with `claudeMdExcludes`, so Claude Code doesn't load a project's template as instructions here.
 - **Tips:** `TIPS.md`, with tips grouped by situation, each linked to its entry and evidence level.
 - **Milestone tracking:** `milestones/M3.md` splits M3 into chunks, one pull request each, and records the baseline v0 plan, the manifest and `/bootstrap` designs, the pilot's alignment topics, and where each chunk stopped.
 

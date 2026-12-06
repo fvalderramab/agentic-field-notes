@@ -190,6 +190,12 @@ describe('things that must pass', () => {
     assert.deepEqual(run(copyFixture()).findings, []);
   });
 
+  test('a label followed by a list counts', () => {
+    const root = copyFixture();
+    editText(root, BASELINE_README, (t) => t.replace('**How I use it:** nothing to do; the tests read it.\n\n**When not to:** never outside the tests.\n\n### `fixture-gate`', '**How I use it:**\n\n- nothing to do\n- the tests read it\n\n**When not to:** never outside the tests.\n\n### `fixture-gate`'));
+    assert.deepEqual(run(root).findings, []);
+  });
+
   test('README headings that are not item ids, and code blocks, are ignored', () => {
     const root = copyFixture();
     editText(root, BASELINE_README, (t) => `${t}\n### Notes\n\nNot an item.\n\n\`\`\`markdown\n### \`fixture-ghost\`\n\`\`\`\n`);

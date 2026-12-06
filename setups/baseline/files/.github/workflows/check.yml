@@ -1,0 +1,29 @@
+# Runs the same scripts/check as the Stop hook, on every pull request and on
+# main. Seeded by the agentic-field-notes baseline (item ci): the project's own
+# now. Make the "scripts/check" job a required status check on main (HKS-0003).
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: scripts/check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Set up the project's toolchain here once the stack is chosen, for
+      # example astral-sh/setup-uv for Python, pinned to a commit SHA.
+      - run: sh scripts/check

@@ -1,0 +1,61 @@
+# Baseline v0: what every project gets, before any overlay. Each item cites
+# the entries that justify it; README.md beside this file explains each one.
+id: baseline
+kind: baseline
+title: "Baseline v0: instructions, one check gate, CI, guardrails, private data, progress notes"
+summary: "What every new project gets in its first week: short instructions, one check command enforced by a Stop hook and CI, guardrails chosen by reversibility, private data kept out of git, and progress notes so any session can stop anywhere."
+version: 0.1.0
+items:
+  - id: instructions
+    title: "AGENTS.md holds only what the code can't tell an agent; CLAUDE.md imports it"
+    justified_by: [CTX-0001, CTX-0002]
+    files:
+      - { path: AGENTS.md, mode: seeded }
+      - { path: CLAUDE.md, mode: managed }
+
+  - id: check-gate
+    title: "One scripts/check runs every deterministic check, and a Stop hook won't let Claude finish until it passes"
+    justified_by: [HKS-0001, HKS-0002, HKS-0005]
+    files:
+      - { path: scripts/check, mode: seeded, executable: true }
+      - { path: .claude/hooks/stop-check.sh, mode: managed, executable: true }
+    settings:
+      hooks:
+        Stop:
+          - hooks:
+              - { type: command, command: 'sh "$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.sh"', timeout: 600 }
+
+  - id: ci
+    title: "CI runs the same scripts/check on every pull request, as the gate a session can't skip"
+    justified_by: [HKS-0003]
+    files:
+      - { path: .github/workflows/check.yml, mode: seeded }
+
+  - id: guardrails
+    title: "Deny or ask before actions that can't be undone: reading secrets, force pushes, hard resets, merges, pushes"
+    justified_by: [PRM-0001, PRM-0002, AUT-0001]
+    settings:
+      permissions:
+        deny:
+          - "Read(./.env)"
+          - "Read(./.env.*)"
+          - "Read(~/.ssh/**)"
+          - "Bash(git push *--force*)"
+          - "Bash(git push -f*)"
+          - "Bash(git push * -f*)"
+          - "Bash(git reset --hard*)"
+          - "Bash(git clean -f*)"
+          - "Bash(gh pr merge *)"
+        ask:
+          - "Bash(git push *)"
+
+  - id: private-data
+    title: "Real personal data and keys live in a gitignored private/ folder, and a check fails if git ever tracks them"
+    justified_by: [PRM-0003]
+    files:
+      - { path: .gitignore, mode: seeded }
+      - { path: scripts/check-private.sh, mode: managed, executable: true }
+
+  - id: progress
+    title: "Before a session stops, it commits what passes and writes where it stopped, so the next one can pick up"
+    justified_by: [WFL-0002, CTX-0003]
