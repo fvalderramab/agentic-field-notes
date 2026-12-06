@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fvalderramab/agentic-field-notes/blob/main/schemas/manifest.schema.json",
+  "title": "Setup or playbook manifest",
+  "description": "setups/baseline/setup.yaml, setups/autonomy/<l1|l2|l3>/setup.yaml, setups/project-types/<name>/setup.yaml and playbooks/<name>/playbook.yaml. Each item names the entries that justify it. Rules that span files (where a manifest sits, references to entries and other manifests) live in scripts/lib/manifests.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "title", "summary", "version", "items"],
+  "properties": {
+    "id": {
+      "description": "The manifest's folder name, unique across setups/ and playbooks/.",
+      "$ref": "#/$defs/slug"
+    },
+    "kind": {
+      "description": "baseline: what every project gets. overlay: added on top, along one axis. playbook: a process whose steps use setup items.",
+      "enum": ["baseline", "overlay", "playbook"]
+    },
+    "axis": {
+      "description": "Overlays only: autonomy (setups/autonomy/) or project-type (setups/project-types/).",
+      "enum": ["autonomy", "project-type"]
+    },
+    "level": {
+      "description": "Autonomy overlays only. Levels are defined in setups/autonomy/README.md; L0 needs no overlay.",
+      "enum": ["L1", "L2", "L3"]
+    },
+    "title": { "type": "string", "minLength": 5, "maxLength": 120 },
+    "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+    "version": {
+      "description": "Semantic version of this manifest's content, x.y.z.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "requires": {
+      "description": "Setup manifests applied before this one. Each must exist, and requirements can't form a cycle.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/slug" }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "overlay" } }, "required": ["kind"] },
+      "then": { "required": ["axis"] },
+      "else": { "properties": { "axis": false, "level": false } }
+    },
+    {
+      "if": { "properties": { "axis": { "const": "autonomy" } }, "required": ["axis"] },
+      "then": { "required": ["level"] },
+      "else": { "properties": { "level": false } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "playbook" } }, "required": ["kind"] },
+      "else": { "properties": { "items": { "type": "array", "items": { "type": "object", "properties": { "uses": false } } } } }
+    }
+  ],
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "justified_by"],
+      "properties": {
+        "id": {
+          "description": "Unique within the manifest. Referenced elsewhere as <manifest id>/<item id>.",
+          "$ref": "#/$defs/slug"
+        },
+        "title": { "type": "string", "minLength": 10, "maxLength": 160 },
+        "justified_by": {
+          "description": "Entries that justify this item. Each must exist and must not be rejected, deprecated or superseded.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]{4}$" }
+        },
+        "uses": {
+          "description": "Playbook items only: the setup items this step relies on, as <manifest id>/<item id>. Each manifest named must be among the playbook's requirements.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$" }
+        }
+      }
+    }
+  }
+}

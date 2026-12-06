@@ -1,15 +1,17 @@
 # Agentic Field Notes
 
-An evidence-graded, freshness-tracked knowledge base for agentic development with Claude Code.
+A tested setup and playbook for starting and running projects with Claude Code. Every choice in it traces to graded, dated evidence.
 
-Every entry is one claim with:
+## What's here
 
-- dated sources and an evidence level
-- the tool versions it applies to
-- test results from this repo, where they exist
-- a date by which it must be checked again
+| Part | What it is | Status |
+| --- | --- | --- |
+| [Setup](setups/) | One baseline plus small overlays along two axes: [autonomy level](setups/autonomy/README.md), from L0 supervised to L3 scheduled or long-running; and project type, added only when a real project needs one | Structure ready; baseline in M3 |
+| [Playbook](playbooks/) | Starting a new project: alignment and a PRD, vertical slices with pass/fail checks, an autonomy level per task, review, and a retro that feeds lessons back here | M3–M4 |
+| Tooling | `/bootstrap` applies the setup to a new repo; `/sync-setup` pulls later changes into existing projects | M3–M4 |
+| [Evidence](entries/) | One claim per entry, each with dated sources, an evidence level, the versions it applies to, test results from this repo, and a date by which to check it again | Machinery ready |
 
-> **Status:** the machinery is in place (schema, validator, CI). Entries come next.
+[ROADMAP.md](ROADMAP.md) has the plan, the definition of v1, and the open research questions, above all on unattended work.
 
 ## Why another Claude Code repo
 
@@ -19,15 +21,25 @@ Discovery is already well served:
 - [claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice) collects attributed tips.
 - [claude-code-project-best-practices](https://github.com/flying-coyote/claude-code-project-best-practices) grades its sources by tier.
 
-What is still rare is a place where each claim states three things:
+What is still rare is a setup you can apply, where each item states three things:
 
 - how strong its evidence is
 - which versions it was checked against
-- when it goes stale
+- when that evidence goes stale
 
 Practices change with each model and release, and advice written for an older model can hold a newer one back. So freshness is part of every claim here.
 
 This repo links to those lists instead of copying them.
+
+## Traceability
+
+Every item in a setup or playbook manifest lists the entries that justify it, and the validator enforces three rules:
+
+- the cited entries must exist
+- none of them may be rejected, deprecated or superseded
+- retiring an entry fails the check until the setup items that relied on it are updated
+
+[`setups/README.md`](setups/README.md) describes the manifests.
 
 ## Evidence levels
 
@@ -70,14 +82,30 @@ An entry may claim less than its best source.
 | `deprecated` | No longer true, for example because the feature changed; kept as history |
 | `superseded` | Replaced by a newer entry, which it links to |
 
+**Entries are never deleted.** A deprecated entry stays as a record of what used to be true.
+
+## Human gate
+
 **Only a person makes these changes:**
 
-- setting `adopted`, `rejected`, `deprecated` or `superseded`
+- setting an entry's status to `adopted`, `rejected`, `deprecated` or `superseded`
 - raising an entry to E2
+- deleting an entry
+- any change under `setups/` or `playbooks/`
 
-Automation and agents may draft entries, but they propose those changes in the pull request description.
+Agents and automation may draft them, and they list them in the pull request description.
 
-**Entries are never deleted.** A deprecated entry stays as a record of what used to be true.
+**Three layers enforce this:**
+
+1. **A hook asks first:** a Claude Code hook asks before an entry is promoted.
+2. **Deny rules:** agents here can't merge, add labels or manage labels.
+3. **The CI gate:** `.github/workflows/gate.yml` lists the gated changes in a pull request and passes only on the run triggered when the repository owner applies the `human-approved` label. A later push or label change needs the label applied again, so an approval always covers the latest commits.
+
+**To make the gate binding,** protect `main` with a branch rule that:
+
+- requires a pull request before merging
+- requires the **Human gate** status check, along with the CI checks
+- applies to administrators too
 
 ## Freshness
 
@@ -114,6 +142,7 @@ An entry past its `review_by` date isn't an error. It gets flagged for review.
 
 - Start from the [template](schemas/entry.template.md).
 - Field rules are in [`schemas/entry.schema.json`](schemas/entry.schema.json).
+- New sources come in through `/capture`, described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Abbreviated frontmatter:
 
@@ -137,15 +166,17 @@ volatility: high
 
 | Path | Contents |
 | --- | --- |
+| [`ROADMAP.md`](ROADMAP.md) | Goal, v1 definition, milestones, research track |
+| [`setups/`](setups/) | The product: baseline and overlays, each with a manifest |
+| [`playbooks/`](playbooks/) | Processes that use the setup, each with a manifest |
 | [`entries/`](entries/) | One claim per file, in eight area folders |
 | [`experiments/`](experiments/) | Reproducible tests: hypothesis, setup, tasks with pass/fail checks, results |
-| [`setups/`](setups/) | Tested, copyable Claude Code configurations |
-| [`sources/`](sources/) | Watchlist of feeds and people, with how often to check each |
-| [`digests/`](digests/) | Monthly "what changed" notes |
 | [`inbox/`](inbox/) | Local drop zone for raw material; never committed |
-| [`schemas/`](schemas/) | Entry schema and template |
-| [`scripts/`](scripts/) | Validator |
-| [`tests/`](tests/) | Validator tests and fixtures |
+| [`schemas/`](schemas/) | Entry and manifest schemas, and the entry template |
+| [`scripts/`](scripts/) | Validator, human gate, source fetcher, hook scripts |
+| [`tests/`](tests/) | Tests and fixtures |
+| [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), `.claude/` | Instructions, the `/capture` skill, subagents and hooks for agents working here |
+| [`sources/`](sources/), [`digests/`](digests/) | Watchlist and monthly digests, deferred to v1.1 |
 
 ## Running the checks
 
@@ -153,15 +184,16 @@ Requires Node 22 or later. Link checks also need [lychee](https://github.com/lyc
 
 ```sh
 npm ci
-npm run check    # validator, its tests, markdownlint, internal links (offline)
-npm run links    # every link, online
+npm run check                      # validator, its tests, markdownlint, internal links (offline)
+npm run links                      # every link, online
+npm run gate -- --base origin/main # human-gated changes since main
 ```
 
-To validate specific entries, pass their paths: `npm run validate -- entries/context/CTX-0001-example.md`.
+To validate specific entries or manifests, pass their paths: `npm run validate -- setups/baseline/setup.yaml`.
 
 **What CI runs:**
 
-- on every pull request: validation, markdownlint and link checking (online checks cover changed files only)
+- on every pull request: validation, markdownlint, link checking (online checks cover changed files only), and the human gate
 - weekly: a full online link check
 
 ## License
@@ -169,7 +201,8 @@ To validate specific entries, pass their paths: `npm run validate -- entries/con
 | What | License |
 | --- | --- |
 | Content: entries, experiment write-ups, digests and docs | [CC BY 4.0](LICENSE) |
-| Code and configuration: `scripts/`, `schemas/`, `tests/`, `setups/`, `.github/`, `.claude/`, experiments' `setup/` folders, and config files | [MIT](LICENSE-CODE) |
+| Code and configuration: `scripts/`, `schemas/`, `tests/`, `setups/`, `playbooks/`, `.github/`, `.claude/`, experiments' `setup/` folders, and config files | [MIT](LICENSE-CODE) |
 
 - **Attribution:** "fvalderramab, agentic-field-notes".
+- **Projects you bootstrap:** everything `/bootstrap` copies comes from `setups/` and is MIT-licensed, so your projects carry no attribution duty beyond MIT's notice.
 - **Quoted passages** remain their authors' and are quoted for commentary; neither license covers them.

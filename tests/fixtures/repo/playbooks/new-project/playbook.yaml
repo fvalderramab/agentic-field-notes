@@ -1,0 +1,16 @@
+# Fixture manifest for the validator tests; not a real playbook.
+id: new-project
+kind: playbook
+title: "Fixture playbook"
+summary: "Synthetic playbook used by the validator tests; not a real playbook."
+version: 0.1.0
+requires: [baseline, l2]
+items:
+  - id: fixture-align
+    title: "Fixture step that uses a baseline item"
+    justified_by: [CTX-0001]
+    uses: [baseline/fixture-instructions]
+  - id: fixture-unattended
+    title: "Fixture step that uses an overlay item"
+    justified_by: [HKS-0001]
+    uses: [l2/fixture-pr-only]

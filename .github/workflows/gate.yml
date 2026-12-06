@@ -1,0 +1,48 @@
+name: Gate
+
+# Lists the changes only the repository owner approves (scripts/lib/gate.mjs):
+# an entry's status set to adopted, rejected, deprecated or superseded, its
+# evidence raised to E2, an entry deleted, and any change under setups/ or
+# playbooks/. On a pull request with such changes, the check passes only on
+# the run triggered when the repository owner applies the human-approved label.
+# Any later push or label change fails it again until the label is reapplied,
+# so an approval always covers the latest commits. On main it only reports.
+# Make it required with branch protection on main (README.md, "Human gate").
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Human gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the merge base with the target branch is needed
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Event fields travel through env and are read as data by the script;
+      # none is interpolated into the shell command.
+      - name: Check gated changes
+        env:
+          GATE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          GATE_ACTION: ${{ github.event.action }}
+          GATE_LABEL: ${{ github.event.label.name }}
+          GATE_SENDER: ${{ github.event.sender.login }}
+          GATE_OWNER: ${{ github.repository_owner }}
+        run: node scripts/gate.mjs --base "$GATE_BASE"

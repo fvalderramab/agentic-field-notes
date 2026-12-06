@@ -1,6 +1,10 @@
 # Experiments
 
-Reproducible tests that back E2 claims.
+Reproducible tests that back E2 claims. They test the setup's decisions, above all the autonomy levels. The planned ones, from [ROADMAP.md](../ROADMAP.md):
+
+- **EXP-0001 (M4):** does a completion gate make L1 runs finish with passing checks?
+- **EXP-0002 (M5):** a cloud session vs. a local background session for L2 slices
+- **EXP-0003 (M6):** how reliable are overnight L3 runs?
 
 Each experiment lives in `EXP-NNNN-<slug>/` and contains:
 

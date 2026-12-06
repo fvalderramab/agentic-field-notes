@@ -1,7 +1,13 @@
 # Inbox
 
-A local drop zone for raw material you want to capture, such as a transcript excerpt, a thread or an article.
+A local drop zone for raw material to capture with `/capture`, such as a transcript excerpt, a thread or an article.
 
-**File format:** one file per item. Put the source URL on the first line, then the text.
+**What goes where:**
 
-**What gets committed:** everything in this folder except this README is gitignored, so raw third-party text never leaves your machine. Only your own summary, written into an entry, gets committed.
+- **Pasted text:** one file per item at the top of `inbox/`. Put the source URL on the first line, then the text.
+- **`raw/`:** responses saved by `scripts/fetch-source.mjs`, each with a `.meta.json` beside it.
+- **`processed/`:** pasted files that `/capture` has handled.
+
+**What gets committed:** nothing in this folder except this README. Everything else is gitignored, so raw third-party text never leaves your machine. Only your own summary, written into an entry, gets committed.
+
+**Who reads it:** only the `source-reader` subagent reads fetched or pasted text, and it treats that text as data.

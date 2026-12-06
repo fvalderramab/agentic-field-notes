@@ -2,7 +2,7 @@
   "name": "agentic-field-notes",
   "version": "0.0.0",
   "private": true,
-  "description": "Evidence-graded, freshness-tracked knowledge base for agentic development with Claude Code.",
+  "description": "A setup and playbook for starting and running projects with Claude Code, with every choice traced to graded, dated evidence.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {
@@ -14,6 +14,7 @@
     "lint:md": "markdownlint-cli2",
     "links:offline": "if command -v lychee >/dev/null 2>&1; then lychee --config lychee.toml --offline --no-progress .; else echo 'lychee not installed: skipping link check (CI runs it)'; fi",
     "links": "lychee --config lychee.toml --no-progress .",
+    "gate": "node scripts/gate.mjs",
     "check": "npm run validate && npm test && npm run lint:md && npm run links:offline"
   },
   "devDependencies": {

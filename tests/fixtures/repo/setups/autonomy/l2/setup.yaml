@@ -1,0 +1,13 @@
+# Fixture manifest for the validator tests; not a real setup.
+id: l2
+kind: overlay
+axis: autonomy
+level: L2
+title: "Fixture L2 overlay"
+summary: "Synthetic autonomy overlay used by the validator tests; not a real setup."
+version: 0.1.0
+requires: [baseline]
+items:
+  - id: fixture-pr-only
+    title: "Fixture item backed by two entries"
+    justified_by: [CTX-0001, HKS-0001]

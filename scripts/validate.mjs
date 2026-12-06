@@ -1,8 +1,12 @@
 #!/usr/bin/env node
-// Validates knowledge-base entries (entries/<area>/<ID>-<slug>.md): the YAML
-// frontmatter against schemas/entry.schema.json, then the rules a JSON Schema
-// can't express — dates, evidence basis, cross-references, version ranges and
-// the section layout. Validation is time-independent except for the
+// Validates knowledge-base entries (entries/<area>/<ID>-<slug>.md) and the
+// setup and playbook manifests that cite them.
+//
+// Entries: the YAML frontmatter against schemas/entry.schema.json, then the
+// rules a JSON Schema can't express — dates, evidence basis, cross-references,
+// version ranges and the section layout. Manifests: schemas/manifest.schema.json,
+// then where each one sits and whether its evidence links resolve (see
+// scripts/lib/manifests.mjs). Validation is time-independent except for the
 // future-date check: an overdue review_by is the stale report's job, not CI's.
 //
 // Usage: node scripts/validate.mjs [files|dirs...] [--root DIR] [--today YYYY-MM-DD]
@@ -12,9 +16,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
-import { LineCounter, parseDocument } from 'yaml';
+import { checkManifests, listManifestFiles, readManifest } from './lib/manifests.mjs';
+import { asArray, isObject, lineOf, parseYaml, readText, schemaFindings, splitFrontmatter } from './lib/yaml.mjs';
 
 /** Area folder for each ID prefix: three letters from the folder's first word. */
 export const AREAS = Object.freeze({
@@ -25,7 +28,7 @@ export const AREAS = Object.freeze({
   PRM: 'permissions-sandbox',
   MCP: 'mcp-tools',
   WFL: 'workflows',
-  AUT: 'automation-ci',
+  AUT: 'autonomy',
 });
 
 /** Longest allowed gap between last_verified and review_by, by volatility. */
@@ -57,15 +60,11 @@ const EXP_DIR_RE = /^(EXP-\d{4})(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const COMPARATOR_RE = /^(>=|<=|>|<|=)?(\d+\.\d+\.\d+)$/;
-const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const DAY_MS = 86_400_000;
 
 export class UsageError extends Error {}
 
 // ---------------------------------------------------------------- helpers
-
-const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const asArray = (v) => (Array.isArray(v) ? v : []);
 
 /** 'YYYY-MM-DD' -> whole days since the epoch, or null if not a real date. */
 export function dayNumber(value) {
@@ -116,18 +115,6 @@ export function satisfies(version, comparators) {
   });
 }
 
-let schemaValidator;
-function validateSchema(data) {
-  if (!schemaValidator) {
-    const schemaPath = fileURLToPath(new URL('../schemas/entry.schema.json', import.meta.url));
-    // strictRequired is off: `required` inside if/then/else names properties declared at the parent level.
-    const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true });
-    addFormats(ajv, ['date', 'uri']);
-    schemaValidator = ajv.compile(JSON.parse(fs.readFileSync(schemaPath, 'utf8')));
-  }
-  return schemaValidator(data) ? [] : schemaValidator.errors;
-}
-
 // ---------------------------------------------------------------- reading
 
 function listEntryFiles(root) {
@@ -163,38 +150,29 @@ function readEntry(abs, root) {
     abs,
     rel: path.relative(root, abs).split(path.sep).join('/'),
     data: null,
-    doc: null,
-    lineCounter: null,
+    parsed: null,
     bodyLines: [],
     bodyStartLine: 1,
     problems: [],
   };
-  let text = fs.readFileSync(abs, 'utf8');
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-
-  const m = FRONTMATTER_RE.exec(text);
-  if (!m) {
+  const fm = splitFrontmatter(readText(abs));
+  if (!fm) {
     addProblem(entry, 1, 'FM_MISSING', 'file must start with YAML frontmatter between two "---" lines');
     return entry;
   }
-  entry.bodyStartLine = m[0].split('\n').length - (m[0].endsWith('\n') ? 0 : 1);
-  entry.bodyLines = text.slice(m[0].length).split(/\r?\n/);
+  entry.bodyStartLine = fm.bodyStartLine;
+  entry.bodyLines = fm.body.split(/\r?\n/);
 
-  const lineCounter = new LineCounter();
-  const doc = parseDocument(m[1], { lineCounter, uniqueKeys: true, prettyErrors: false });
-  if (doc.errors.length > 0) {
-    for (const err of doc.errors) {
-      const line = lineCounter.linePos(err.pos[0]).line + 1; // frontmatter starts on file line 2
-      addProblem(entry, line, 'FM_YAML', err.message.split('\n')[0]);
-    }
+  const parsed = parseYaml(fm.yaml, 2); // frontmatter starts on file line 2
+  if (parsed.errors.length > 0) {
+    for (const err of parsed.errors) addProblem(entry, err.line, 'FM_YAML', err.message);
     return entry;
   }
-  const data = doc.toJS();
-  if (!isObject(data)) {
+  if (!isObject(parsed.data)) {
     addProblem(entry, 1, 'FM_YAML', 'frontmatter must be a YAML mapping of fields');
     return entry;
   }
-  Object.assign(entry, { data, doc, lineCounter });
+  Object.assign(entry, { data: parsed.data, parsed });
   return entry;
 }
 
@@ -202,36 +180,14 @@ function addProblem(entry, line, code, message) {
   entry.problems.push({ file: entry.abs, line, code, message });
 }
 
-/** File line of the YAML node at `segments`, falling back to its nearest existing parent. */
-function lineOf(entry, segments) {
-  if (!entry.doc) return 1;
-  for (let segs = segments; segs.length > 0; segs = segs.slice(0, -1)) {
-    const node = entry.doc.getIn(segs, true);
-    if (node && node.range) return entry.lineCounter.linePos(node.range[0]).line + 1;
-  }
-  return 1;
-}
+/** File line of the frontmatter node at `segments`. */
+const at = (entry, segments) => lineOf(entry.parsed, segments);
 
 // ---------------------------------------------------------------- checks
 
 function checkSchema(entry) {
-  for (const err of validateSchema(entry.data)) {
-    if (err.keyword === 'if') continue; // "must match then schema" repeats the specific error
-    const segments = err.instancePath
-      .split('/')
-      .slice(1)
-      .map((s) => (/^\d+$/.test(s) ? Number(s) : s.replace(/~1/g, '/').replace(/~0/g, '~')));
-    let message = err.message;
-    let lineSegments = segments;
-    if (err.keyword === 'additionalProperties') {
-      message += `: "${err.params.additionalProperty}"`;
-      lineSegments = [...segments, err.params.additionalProperty];
-    } else if (err.keyword === 'enum') {
-      message += `: ${err.params.allowedValues.join(', ')}`;
-    } else if (err.keyword === 'const') {
-      message += `: ${JSON.stringify(err.params.allowedValue)}`;
-    }
-    addProblem(entry, lineOf(entry, lineSegments), 'SCHEMA', `${err.instancePath || '(frontmatter)'} ${message}`);
+  for (const f of schemaFindings('entry.schema.json', entry.data, entry.parsed, '(frontmatter)')) {
+    addProblem(entry, f.line, 'SCHEMA', f.message);
   }
 }
 
@@ -243,7 +199,7 @@ function checkLocation(entry, ctx) {
   }
   const { id } = entry.data;
   if (typeof id !== 'string' || !ID_RE.test(id)) return; // reported by the schema
-  const line = lineOf(entry, ['id']);
+  const line = at(entry, ['id']);
   const prefix = id.slice(0, 3);
   const area = AREAS[prefix];
   if (!area) {
@@ -267,16 +223,16 @@ function checkDates(entry, ctx) {
   const reviewBy = dayNumber(d.review_by);
 
   if (captured !== null && verified !== null && verified < captured) {
-    addProblem(entry, lineOf(entry, ['last_verified']), 'DATE_ORDER', `last_verified (${d.last_verified}) is before captured (${d.captured})`);
+    addProblem(entry, at(entry, ['last_verified']), 'DATE_ORDER', `last_verified (${d.last_verified}) is before captured (${d.captured})`);
   }
   if (verified !== null && reviewBy !== null) {
     const window = REVIEW_WINDOW_DAYS[d.volatility];
     if (reviewBy <= verified) {
-      addProblem(entry, lineOf(entry, ['review_by']), 'DATE_ORDER', `review_by (${d.review_by}) must be after last_verified (${d.last_verified})`);
+      addProblem(entry, at(entry, ['review_by']), 'DATE_ORDER', `review_by (${d.review_by}) must be after last_verified (${d.last_verified})`);
     } else if (window !== undefined && reviewBy - verified > window) {
       addProblem(
         entry,
-        lineOf(entry, ['review_by']),
+        at(entry, ['review_by']),
         'REVIEW_WINDOW',
         `review_by is ${reviewBy - verified} days after last_verified; volatility "${d.volatility}" allows ${window} (latest ${dayString(verified + window)})`,
       );
@@ -290,7 +246,7 @@ function checkDates(entry, ctx) {
     const value = segments.reduce((obj, key) => (obj == null ? undefined : obj[key]), d);
     const n = dayNumber(value);
     if (n !== null && n > ctx.today + 1) {
-      addProblem(entry, lineOf(entry, segments), 'DATE_FUTURE', `${segments.join('.')} (${value}) is after today (${dayString(ctx.today)})`);
+      addProblem(entry, at(entry, segments), 'DATE_FUTURE', `${segments.join('.')} (${value}) is after today (${dayString(ctx.today)})`);
     }
   }
 }
@@ -316,7 +272,7 @@ function checkEvidence(entry, ctx) {
 
   const best = Math.min(...bases);
   if (claimed < best) {
-    addProblem(entry, lineOf(entry, ['evidence']), 'EVIDENCE_OVERCLAIM', `evidence ${d.evidence} claims more than the sources support (best: E${best}); ${EVIDENCE_HINT[d.evidence]}`);
+    addProblem(entry, at(entry, ['evidence']), 'EVIDENCE_OVERCLAIM', `evidence ${d.evidence} claims more than the sources support (best: E${best}); ${EVIDENCE_HINT[d.evidence]}`);
   }
 }
 
@@ -324,20 +280,20 @@ function checkReferences(entry, ctx) {
   const d = entry.data;
   asArray(d.related).forEach((ref, i) => {
     if (typeof ref !== 'string') return;
-    const line = lineOf(entry, ['related', i]);
+    const line = at(entry, ['related', i]);
     if (ref === d.id) addProblem(entry, line, 'REF_UNKNOWN', `related[${i}] is the entry itself`);
     else if (!ctx.ids.has(ref) && !ctx.experiments.has(ref)) {
       addProblem(entry, line, 'REF_UNKNOWN', `related[${i}] ${ref} matches no entry or experiment`);
     }
   });
   if (typeof d.superseded_by === 'string') {
-    const line = lineOf(entry, ['superseded_by']);
+    const line = at(entry, ['superseded_by']);
     if (d.superseded_by === d.id) addProblem(entry, line, 'REF_UNKNOWN', 'superseded_by is the entry itself');
     else if (!ctx.ids.has(d.superseded_by)) addProblem(entry, line, 'REF_UNKNOWN', `superseded_by ${d.superseded_by} matches no entry`);
   }
   asArray(d.tested_on).forEach((t, i) => {
     if (isObject(t) && typeof t.experiment === 'string' && !ctx.experiments.has(t.experiment)) {
-      addProblem(entry, lineOf(entry, ['tested_on', i, 'experiment']), 'REF_UNKNOWN', `tested_on[${i}].experiment ${t.experiment} has no experiments/${t.experiment}-*/ folder`);
+      addProblem(entry, at(entry, ['tested_on', i, 'experiment']), 'REF_UNKNOWN', `tested_on[${i}].experiment ${t.experiment} has no experiments/${t.experiment}-*/ folder`);
     }
   });
 }
@@ -349,7 +305,7 @@ function checkVersions(entry) {
     if (!isObject(a) || a.versions === undefined) return;
     const comparators = parseRange(a.versions);
     if (comparators === null) {
-      addProblem(entry, lineOf(entry, ['applies_to', i, 'versions']), 'VERSION_RANGE', `"${a.versions}" is not a version range such as ">=2.1.300 <2.2.0" or "*"`);
+      addProblem(entry, at(entry, ['applies_to', i, 'versions']), 'VERSION_RANGE', `"${a.versions}" is not a version range such as ">=2.1.300 <2.2.0" or "*"`);
       return;
     }
     if (typeof a.tool === 'string') ranges.set(a.tool, [...(ranges.get(a.tool) ?? []), { text: a.versions, comparators }]);
@@ -360,7 +316,7 @@ function checkVersions(entry) {
     if (!candidates || candidates.some((r) => satisfies(t.version, r.comparators))) return;
     addProblem(
       entry,
-      lineOf(entry, ['tested_on', i, 'version']),
+      at(entry, ['tested_on', i, 'version']),
       'VERSION_RANGE',
       `tested_on[${i}].version ${t.version} is outside applies_to for ${t.tool} (${candidates.map((r) => r.text).join(' or ')})`,
     );
@@ -430,9 +386,10 @@ function checkSections(entry) {
 // ---------------------------------------------------------------- entry point
 
 /**
- * Validate entries under `root`. `files` limits which entries are reported on;
- * cross-references always resolve against the whole repo.
- * Returns { checked, findings: [{ file, line, code, message }] }.
+ * Validate the entries and manifests under `root`. `files` limits which ones
+ * are reported on; cross-references always resolve against the whole repo.
+ * Returns { checked, manifests, findings: [{ file, line, code, message }] },
+ * where checked counts entries and manifests counts manifests.
  */
 export function validateRepo({ root = process.cwd(), files = [], today } = {}) {
   const rootAbs = path.resolve(root);
@@ -441,20 +398,27 @@ export function validateRepo({ root = process.cwd(), files = [], today } = {}) {
   if (todayNumber === null) throw new UsageError(`--today must be a date like 2026-12-05, got "${todayText}"`);
 
   const all = listEntryFiles(rootAbs).map((f) => readEntry(f, rootAbs));
+  const allManifests = listManifestFiles(rootAbs).map((f) => readManifest(f, rootAbs));
   const ctx = { today: todayNumber, experiments: listExperiments(rootAbs), ids: new Map() };
+  const entriesById = new Map();
   for (const entry of all) {
     const id = entry.data?.id;
-    if (typeof id === 'string') ctx.ids.set(id, [...(ctx.ids.get(id) ?? []), entry]);
+    if (typeof id !== 'string') continue;
+    ctx.ids.set(id, [...(ctx.ids.get(id) ?? []), entry]);
+    if (!entriesById.has(id)) entriesById.set(id, entry);
   }
 
   let targets = all;
+  let manifestTargets = allManifests;
   if (files.length > 0) {
     const wanted = files.map((f) => {
       const abs = path.resolve(f);
       if (!fs.existsSync(abs)) throw new UsageError(`no such file or directory: ${f}`);
       return { abs, isDir: fs.statSync(abs).isDirectory() };
     });
-    targets = all.filter((e) => wanted.some((w) => (w.isDir ? e.abs.startsWith(w.abs + path.sep) : e.abs === w.abs)));
+    const isWanted = (item) => wanted.some((w) => (w.isDir ? item.abs.startsWith(w.abs + path.sep) : item.abs === w.abs));
+    targets = all.filter(isWanted);
+    manifestTargets = allManifests.filter(isWanted);
   }
 
   for (const entry of targets) {
@@ -467,7 +431,12 @@ export function validateRepo({ root = process.cwd(), files = [], today } = {}) {
     checkVersions(entry);
     checkSections(entry);
   }
-  return { checked: targets.length, findings: targets.flatMap((e) => e.problems) };
+  checkManifests(manifestTargets, allManifests, entriesById);
+  return {
+    checked: targets.length,
+    manifests: manifestTargets.length,
+    findings: [...targets.flatMap((e) => e.problems), ...manifestTargets.flatMap((m) => m.problems)],
+  };
 }
 
 const USAGE = 'usage: node scripts/validate.mjs [files|dirs...] [--root DIR] [--today YYYY-MM-DD]';
@@ -489,6 +458,8 @@ function parseArgs(argv) {
 // GitHub workflow-command escaping: https://docs.github.com/actions/reference/workflow-commands-for-github-actions
 const escapeData = (s) => s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 const escapeProperty = (s) => escapeData(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function main(argv) {
   let opts;
@@ -516,7 +487,9 @@ function main(argv) {
     else console.log(`${file}:${f.line}: ${f.code} ${f.message}`);
   }
   const n = result.findings.length;
-  console.error(`validate: ${result.checked} ${result.checked === 1 ? 'entry' : 'entries'} checked, ${n} ${n === 1 ? 'problem' : 'problems'}`);
+  console.error(
+    `validate: ${plural(result.checked, 'entry', 'entries')} and ${plural(result.manifests, 'manifest', 'manifests')} checked, ${plural(n, 'problem', 'problems')}`,
+  );
   return n > 0 ? 1 : 0;
 }
 

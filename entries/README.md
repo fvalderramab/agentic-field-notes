@@ -11,7 +11,7 @@
 | `permissions-sandbox/` | PRM | Permission rules and modes, sandboxing |
 | `mcp-tools/` | MCP | MCP servers and tools |
 | `workflows/` | WFL | Planning, PRDs, vertical slices, TDD, review loops |
-| `automation-ci/` | AUT | Scheduled tasks, GitHub Actions, headless runs |
+| `autonomy/` | AUT | Autonomy levels and unattended runs: auto mode, `/goal`, background and cloud sessions, scheduled tasks, headless runs, GitHub Actions |
 
 **IDs:** the prefix plus four digits, taking the next free number in the folder, for example `CTX-0001`.
 

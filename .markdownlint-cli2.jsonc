@@ -5,7 +5,10 @@
     // Prose isn't hard-wrapped.
     "MD013": false,
     // CHANGELOG repeats "### Added" under each release.
-    "MD024": { "siblings_only": true }
+    "MD024": { "siblings_only": true },
+    // A frontmatter title or name counts as the first heading: entries carry
+    // `title:`, and skill and agent files in .claude/ carry `name:`.
+    "MD041": { "front_matter_title": "^\\s*(title|name)\\s*[:=]" }
   },
   "globs": ["**/*.md"],
   // Skips meta/, inbox drops and node_modules/.

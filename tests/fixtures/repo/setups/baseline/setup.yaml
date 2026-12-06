@@ -1,0 +1,13 @@
+# Fixture manifest for the validator tests; not a real setup.
+id: baseline
+kind: baseline
+title: "Fixture baseline"
+summary: "Synthetic baseline used by the validator tests; not a real setup."
+version: 0.1.0
+items:
+  - id: fixture-instructions
+    title: "Fixture item backed by an official source"
+    justified_by: [CTX-0001]
+  - id: fixture-gate
+    title: "Fixture item backed by a tried entry"
+    justified_by: [HKS-0001]

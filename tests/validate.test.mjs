@@ -1,72 +1,29 @@
-// Tests for scripts/validate.mjs. Each mutation case copies the fixture
-// mini-repo, changes one thing, and asserts the exact set of error codes.
+// Tests for scripts/validate.mjs: entries. Each mutation case copies the
+// fixture mini-repo, changes one thing, and asserts the exact set of error
+// codes. Manifest checks are in manifests.test.mjs.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { after, describe, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { parse, stringify } from 'yaml';
+import { describe, test } from 'node:test';
 import { AREAS, SECTIONS, parseRange, satisfies, validateRepo } from '../scripts/validate.mjs';
+import {
+  A, S, T, TODAY, codeSet, copyFixture, editFrontmatter, editText, fixtureRoot, move, mutationCases, repoRoot, run, tempDir,
+} from './helpers.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(here, '..');
-const fixtureRoot = path.join(here, 'fixtures', 'repo');
 const script = path.join(repoRoot, 'scripts', 'validate.mjs');
-const TODAY = '2026-12-05';
-
-const A = 'entries/context/CTX-0001-fixture-unverified-entry.md'; // unverified, E1
-const S = 'entries/context/CTX-0002-fixture-superseded-entry.md'; // superseded by A
-const T = 'entries/hooks-verification/HKS-0001-fixture-tested-entry.md'; // tried, E2 via EXP-0001
-
-const tempDirs = [];
-after(() => tempDirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
-
-function copyFixture() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afn-validate-'));
-  tempDirs.push(dir);
-  fs.cpSync(fixtureRoot, dir, { recursive: true });
-  return dir;
-}
-
-const run = (root, opts = {}) => validateRepo({ root, today: TODAY, ...opts });
-const codeSet = (result) => [...new Set(result.findings.map((f) => f.code))].sort();
-
-function editText(root, rel, fn) {
-  const file = path.join(root, rel);
-  const before = fs.readFileSync(file, 'utf8');
-  const after = fn(before);
-  assert.notEqual(after, before, `edit to ${rel} changed nothing`);
-  fs.writeFileSync(file, after);
-}
-
-function editFrontmatter(root, rel, fn) {
-  editText(root, rel, (text) => {
-    const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
-    const data = parse(m[1]);
-    fn(data);
-    return `---\n${stringify(data)}---\n${text.slice(m[0].length)}`;
-  });
-}
-
-function move(root, from, to) {
-  fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
-  fs.renameSync(path.join(root, from), path.join(root, to));
-}
 
 describe('fixture repo', () => {
   test('validates clean', () => {
     const result = run(fixtureRoot);
     assert.equal(result.checked, 3);
+    assert.equal(result.manifests, 3);
     assert.deepEqual(result.findings, []);
   });
 
-  test('an empty repo checks zero entries', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afn-empty-'));
-    tempDirs.push(dir);
-    assert.deepEqual(run(dir), { checked: 0, findings: [] });
+  test('an empty repo checks zero entries and zero manifests', () => {
+    assert.deepEqual(run(tempDir('afn-empty-')), { checked: 0, manifests: 0, findings: [] });
   });
 });
 
@@ -101,7 +58,7 @@ const cases = [
   ['feature-fact without high volatility', (r) => editFrontmatter(r, A, (d) => { d.claim_type = 'feature-fact'; }), ['SCHEMA']],
   ['superseded without superseded_by', (r) => editFrontmatter(r, S, (d) => { delete d.superseded_by; }), ['SCHEMA'], S],
   ['superseded_by on an entry that is not superseded', (r) => editFrontmatter(r, A, (d) => { d.superseded_by = 'CTX-0002'; }), ['SCHEMA']],
-  ['deprecated without a reason', (r) => editFrontmatter(r, A, (d) => { d.status = 'deprecated'; }), ['SCHEMA']],
+  ['deprecated without a reason', (r) => editFrontmatter(r, A, (d) => { d.status = 'deprecated'; }), ['SCHEMA', 'JUSTIFY_RETIRED']],
   ['tried without tested_on', (r) => editFrontmatter(r, A, (d) => { d.status = 'tried'; }), ['SCHEMA', 'SECTION_MISSING']],
   ['E4 source without an author', (r) => editFrontmatter(r, A, (d) => { delete d.sources[1].author; }), ['SCHEMA']],
   ['non-generic tool without versions', (r) => editFrontmatter(r, A, (d) => { delete d.applies_to[0].versions; }), ['SCHEMA']],
@@ -138,23 +95,14 @@ const cases = [
   ['section with only a comment', (r) => editText(r, A, (t) => t.replace('Fixture claim text.', '<!-- fill me in -->')), ['SECTION_EMPTY']],
   ['unknown section', (r) => editText(r, A, (t) => `${t}\n## Notes\n\nExtra text.\n`), ['SECTION_UNKNOWN']],
   ['tried without testing notes', (r) => editText(r, T, (t) => t.replace(/## My testing notes\n[\s\S]*?(?=## Caveats)/, '')), ['SECTION_MISSING'], T],
-  // frontmatter parsing (the other fixtures then point at an id that no longer parses)
-  ['unparseable YAML', (r) => editText(r, A, (t) => t.replace('title: "Fixture:', 'title: ["Fixture:')), ['FM_YAML', 'REF_UNKNOWN']],
-  ['duplicate YAML key', (r) => editText(r, A, (t) => t.replace('status: unverified\n', 'status: unverified\nstatus: tried\n')), ['FM_YAML', 'REF_UNKNOWN']],
-  ['no frontmatter', (r) => editText(r, A, (t) => t.replace(/^---\n[\s\S]*?\n---\n/, '')), ['FM_MISSING', 'REF_UNKNOWN']],
+  // frontmatter parsing (the other fixtures and the manifests then point at an id that no longer parses)
+  ['unparseable YAML', (r) => editText(r, A, (t) => t.replace('title: "Fixture:', 'title: ["Fixture:')), ['FM_YAML', 'REF_UNKNOWN', 'JUSTIFY_UNKNOWN']],
+  ['duplicate YAML key', (r) => editText(r, A, (t) => t.replace('status: unverified\n', 'status: unverified\nstatus: tried\n')), ['FM_YAML', 'REF_UNKNOWN', 'JUSTIFY_UNKNOWN']],
+  ['no frontmatter', (r) => editText(r, A, (t) => t.replace(/^---\n[\s\S]*?\n---\n/, '')), ['FM_MISSING', 'REF_UNKNOWN', 'JUSTIFY_UNKNOWN']],
 ];
 
 describe('each rule catches its mutation', () => {
-  for (const [name, mutate, expected, file = A] of cases) {
-    test(name, () => {
-      const root = copyFixture();
-      mutate(root);
-      const result = run(root);
-      assert.deepEqual(codeSet(result), [...expected].sort(), JSON.stringify(result.findings, null, 2));
-      const first = result.findings.find((f) => f.code === expected[0]);
-      assert.equal(path.relative(root, first.file).split(path.sep).join('/'), file);
-    });
-  }
+  mutationCases(test, cases, A);
 });
 
 describe('things that must pass', () => {
@@ -234,7 +182,7 @@ describe('command line', () => {
   test('exit 0 and a summary on a clean repo', () => {
     const out = cli(['--root', fixtureRoot, '--today', TODAY]);
     assert.equal(out.status, 0, out.stderr);
-    assert.match(out.stderr, /3 entries checked, 0 problems/);
+    assert.match(out.stderr, /3 entries and 3 manifests checked, 0 problems/);
   });
 
   test('exit 1 with path:line: CODE lines on problems', () => {

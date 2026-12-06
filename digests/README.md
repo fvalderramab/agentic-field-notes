@@ -1,9 +1,5 @@
 # Digests
 
-Monthly "what changed" notes, one file per month (`YYYY-MM.md`). Each covers:
+Deferred to v1.1: monthly "what changed" notes, one file per month (`YYYY-MM.md`), covering new entries, status changes and notable Claude Code releases.
 
-- new entries
-- status changes
-- notable Claude Code releases
-
-There are no digests yet.
+Until then, [CHANGELOG.md](../CHANGELOG.md) records every change a reader would notice. See [ROADMAP.md](../ROADMAP.md) for why digests wait.
