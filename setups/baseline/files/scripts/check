@@ -1,0 +1,21 @@
+#!/bin/sh
+# Every deterministic check for this project, in one command. The Stop hook
+# runs it before Claude ends a turn, CI runs it on every pull request, and it
+# must pass before a commit.
+#
+# Seeded by the agentic-field-notes baseline (item check-gate): this file is
+# the project's own now. Add the language's checks below: lint, types, tests,
+# and evals for generated output. When a correction repeats, add a check here
+# rather than a line to AGENTS.md (HKS-0005).
+set -eu
+cd "$(dirname "$0")/.."
+
+sh scripts/check-private.sh
+
+# The project's checks go here, for example:
+#   uv run ruff check .
+#   uv run ruff format --check .
+#   uv run pyright
+#   uv run pytest -q
+
+echo "scripts/check: all checks passed"

@@ -1,0 +1,11 @@
+# Seeded by the agentic-field-notes baseline (item private-data); the project's own now.
+
+# Real personal data and secrets stay on this machine (PRM-0003).
+private/
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code files
+CLAUDE.local.md
+.claude/settings.local.json

@@ -418,25 +418,40 @@ function checkSettings(m, shipped, byId) {
   });
 }
 
-/** `### \`<id>\`` sections of a README: [{ id, line, labels: Set }], skipping fenced code. */
+/**
+ * `### \`<id>\`` sections of a README: [{ id, line, labels: Set }], skipping
+ * fenced code. A label counts when text follows it on its line, or when the
+ * next non-blank line, such as a list, comes before another label or heading.
+ */
 function readmeSections(text) {
   const sections = [];
   let current = null;
+  let pending = null; // a label alone on its line, waiting for content
   let fenced = false;
   text.split('\n').forEach((raw, index) => {
     const lineText = raw.trimEnd();
     if (/^(```|~~~)/.test(lineText.trim())) fenced = !fenced;
     if (fenced) return;
     const heading = /^(#{1,6})\s+(.*)$/.exec(lineText);
-    if (heading && heading[1].length <= 3) {
+    if (heading) {
+      pending = null;
+      if (heading[1].length > 3) return;
       const id = /^`([a-z0-9]+(?:-[a-z0-9]+)*)`$/.exec(heading[2].trim());
       current = heading[1].length === 3 && id ? { id: id[1], line: index + 1, labels: new Set() } : null;
       if (current) sections.push(current);
       return;
     }
-    if (!current) return;
-    for (const label of EXPLAIN_LABELS) {
-      if (new RegExp(`^\\*\\*${label}:\\*\\*\\s+\\S`).test(lineText)) current.labels.add(label);
+    if (!current || lineText.trim() === '') return;
+    const label = EXPLAIN_LABELS.find((l) => lineText.startsWith(`**${l}:**`));
+    if (label) {
+      pending = null;
+      if (lineText.slice(label.length + 5).trim() !== '') current.labels.add(label);
+      else pending = label;
+      return;
+    }
+    if (pending) {
+      current.labels.add(pending);
+      pending = null;
     }
   });
   return sections;
