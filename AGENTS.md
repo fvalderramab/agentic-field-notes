@@ -8,6 +8,7 @@ This repo builds the setup, playbook and tooling used to start and run projects 
 - `playbooks/`: processes, such as starting a new project, whose steps use setup items
 - `/bootstrap` (M3) and `/sync-setup` (M4): apply the setup to a project, and pull later changes into it
 - Evidence: `entries/<area>/` (one claim each) and `experiments/EXP-NNNN-*/`
+- [TIPS.md](TIPS.md): tips for using Claude Code, each linking the entries behind it
 - [GUIDE.md](GUIDE.md): the maintainer's checklists for work done by hand
 - `milestones/M<n>.md`: the current milestone's chunks, one pull request each, with where each one stopped. Update it before a session ends.
 
