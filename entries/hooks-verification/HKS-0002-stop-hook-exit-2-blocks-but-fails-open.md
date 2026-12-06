@@ -22,12 +22,20 @@ sources:
     title: "Best practices for Claude Code"
     affiliation: Anthropic
     accessed: 2026-12-06
+  - url: https://ai.engineer/talks/vlfCjWuv4es-rethinking-claude-code-best-practices
+    type: talk
+    level: E1
+    title: "Rethinking Claude Code Best Practices"
+    author: "Lydia Hallie"
+    affiliation: Anthropic
+    accessed: 2026-12-06
+    timestamp: "13:04"
 captured: 2026-12-06
 last_verified: 2026-12-06
 review_by: 2027-03-06
 volatility: high
 tags: [hooks, stop-hook, verification, gates]
-related: [HKS-0001]
+related: [HKS-0001, HKS-0003]
 ---
 
 ## Claim
@@ -53,7 +61,7 @@ The baseline's `check-gate` item is a Stop hook that runs the project's checks. 
 In the script:
 
 - If nothing changed, exit 0.
-- Run the check. On failure, print the tail of its output to stderr and exit 2.
+- Run the check. On failure, print the tail of its output to stderr and exit 2. Don't pass the test tool's own exit code through: most tools exit 1 on failure, which lets Claude finish. Translate it instead: `scripts/check || exit 2`.
 - Read `stop_hook_active` from the JSON on stdin, which is true when Claude is already continuing because of a stop hook. Or keep your own block counter, and after a few failed attempts exit 0 with a `systemMessage` so the person knows.
 - Wrap path placeholders in double quotes, or use exec form.
 
@@ -67,6 +75,7 @@ In the script:
   - There's built-in loop protection: after eight consecutive continuations, Claude Code overrides the next block and ends the turn. The count resets whenever Claude calls a tool, and `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises the cap.
   - A printed `continue: false` beats exit 2.
   - Stop has no matcher, doesn't fire when the user interrupts, and is replaced by StopFailure on API errors.
+- **Lydia Hallie, "Rethinking Claude Code Best Practices"** (Anthropic, accessed 2026-12-06). Around 13:04 she warns that test tools usually exit 1 on failure, and that a hook passing that 1 through lets the task be marked complete anyway. The script has to exit 2 to send Claude back. She describes this for a hook that runs when Claude marks a task complete, and the same rule holds for Stop. This entry paraphrases the auto-captioned transcript.
 - **Best-practices docs** (Anthropic, accessed 2026-12-06). The page gives a Stop hook that runs a typecheck as its example of a harness-enforced check, and states the same exit-2 and stderr behavior and the eight-block cap.
 
 ## Caveats
@@ -81,3 +90,4 @@ In the script:
 ## History
 
 - 2026-12-06: captured from "Hooks reference" and "Best practices for Claude Code" (unverified, E1).
+- 2026-12-06: added Lydia Hallie's talk as a source (unverified, E1).
