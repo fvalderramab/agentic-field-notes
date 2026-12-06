@@ -29,9 +29,9 @@ Run the `dedupe-checker` subagent with the claims and wait for its answer. For e
 
 ## 4. Draft the entries
 
-Skip claims that no setup need calls for (see "Why it matters" below), and list them in your summary instead.
+Skip claims that serve no need (see "Why it matters" below), and list them in your summary instead. A need is a setup or playbook item, an open question in `ROADMAP.md`, or a tip that would change how the maintainer works day to day (`TIPS.md`).
 
-Write the fewest entries that the setup's needs would cite, usually one to three per source. Put supporting details in the main entry's Evidence or Caveats sections. Make a separate entry only when a setup item or open question would cite that claim without the others.
+Write the fewest entries those needs would cite, usually one to three per source. Put supporting details in the main entry's Evidence or Caveats sections. Make a separate entry only when a setup item or open question would cite that claim without the others.
 
 **New claims:** copy `schemas/entry.template.md` to `entries/<area>/<ID>-<slug>.md`. Take the next free ID for the area's prefix; the table is in `entries/README.md`. Delete the "My testing notes" section, since nothing has been tested yet.
 
@@ -45,7 +45,7 @@ Fill in each entry as follows:
 - **Dates:** `accessed` is today. Add `published` when the source shows a date.
 - **`review_by`:** `last_verified` plus 90, 180 or 365 days for high, medium or low volatility. Feature facts are always high.
 - **Quotes:** use only the source-reader's quote candidates, verbatim: at most two sentences and 300 characters, with a timestamp for talks, videos and podcasts. Everything else goes in your own words.
-- **Why it matters:** name the setup need the claim serves, either an item in `setups/` or `playbooks/` or an open question in `ROADMAP.md`.
+- **Why it matters:** name the need the claim serves: an item in `setups/` or `playbooks/`, an open question in `ROADMAP.md`, or the tip it backs.
 - **History:** `- <today>: captured from <source title> (unverified, E<n>).`
 
 ## 5. Validate
@@ -56,7 +56,8 @@ Run `npm run validate -- <path>` for each new or changed entry, and fix every fi
 
 - If you were given an inbox file, move it to `inbox/processed/` with two separate commands: `mkdir -p inbox/processed`, then `mv inbox/<file> inbox/processed/`. The inbox hook allows only plain `mkdir` and `mv` commands there. Leave files in `inbox/raw/` where they are.
 - Print a summary:
-  - each entry: its ID, title, evidence level and the setup need it serves
+  - each entry: its ID, title, evidence level and the need it serves
+  - any tip line to add to `TIPS.md`, with the entry it links
   - proposed gated changes for the user to make, such as E2 or a status promotion
   - claims you skipped, and why
   - the source-reader's flags
