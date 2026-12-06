@@ -58,6 +58,15 @@ All notable changes to this repository, including entry status changes, are reco
   - SKL-0002: give one general agent skills instead of building specialized agents
   - WFL-0004: have Claude write the failing test first, then the code (E4)
   - WFL-0001 and WFL-0003 gain Pocock's interview, PRD sections and vertical slices
+- **Manifest checks for files, settings and explanations:**
+  - Setup items can ship `files`, each `managed` or `seeded` and optionally `executable`, from the setup's `files/` folder.
+  - Setup items can carry a `settings` fragment: permission rules and command hooks.
+  - The validator checks that target paths are safe and unique, never `.git/`, the settings files or the lockfile. Every listed file must exist, every file in `files/` must be listed, and executable bits must match.
+  - Permission rules and hooks must not contradict or repeat each other across setups.
+  - A hook's script must be shipped by its setup or one it requires.
+  - A matcher on an event that ignores matchers, such as Stop, is caught.
+  - Every setup item and playbook step needs a README section with four parts: *What it does*, *Why*, *How I use it*, *When not to*.
+  - Editing a manifest's README or one of its files re-validates the manifest.
 - **Tips:** `TIPS.md`, with tips grouped by situation, each linked to its entry and evidence level.
 - **Milestone tracking:** `milestones/M3.md` splits M3 into chunks, one pull request each, and records the baseline v0 plan, the manifest and `/bootstrap` designs, the pilot's alignment topics, and where each chunk stopped.
 

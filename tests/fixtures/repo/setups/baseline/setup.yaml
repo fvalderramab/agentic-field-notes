@@ -8,6 +8,19 @@ items:
   - id: fixture-instructions
     title: "Fixture item backed by an official source"
     justified_by: [CTX-0001]
+    files:
+      - { path: CLAUDE.md, mode: managed }
+      - { path: AGENTS.md, mode: seeded }
   - id: fixture-gate
     title: "Fixture item backed by a tried entry"
     justified_by: [HKS-0001]
+    files:
+      - { path: .claude/hooks/check.sh, mode: managed, executable: true }
+    settings:
+      permissions:
+        deny: ["Read(./.env)"]
+        ask: ["Bash(git push *)"]
+      hooks:
+        Stop:
+          - hooks:
+              - { type: command, command: 'sh "$CLAUDE_PROJECT_DIR/.claude/hooks/check.sh"', timeout: 120 }

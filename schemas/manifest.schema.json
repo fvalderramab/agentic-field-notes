@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fvalderramab/agentic-field-notes/blob/main/schemas/manifest.schema.json",
   "title": "Setup or playbook manifest",
-  "description": "setups/baseline/setup.yaml, setups/autonomy/<l1|l2|l3>/setup.yaml, setups/project-types/<name>/setup.yaml and playbooks/<name>/playbook.yaml. Each item names the entries that justify it. Rules that span files (where a manifest sits, references to entries and other manifests) live in scripts/lib/manifests.mjs.",
+  "description": "setups/baseline/setup.yaml, setups/autonomy/<l1|l2|l3>/setup.yaml, setups/project-types/<name>/setup.yaml and playbooks/<name>/playbook.yaml. Each item names the entries that justify it. Setup items may also ship files, copied from the setup's files/ folder, and settings fragments, merged into the project's .claude/settings.json. Rules that span files (where a manifest sits, references to entries and other manifests, files on disk, settings conflicts, README explanations) live in scripts/lib/manifests.mjs.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "kind", "title", "summary", "version", "items"],
@@ -55,6 +55,7 @@
     },
     {
       "if": { "properties": { "kind": { "const": "playbook" } }, "required": ["kind"] },
+      "then": { "properties": { "items": { "type": "array", "items": { "type": "object", "properties": { "files": false, "settings": false } } } } },
       "else": { "properties": { "items": { "type": "array", "items": { "type": "object", "properties": { "uses": false } } } } }
     }
   ],
@@ -83,7 +84,88 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
+        "files": {
+          "description": "Setup items only: files copied into the project. Each path is relative to the project root, and its source is <setup folder>/files/<path>.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/file" }
+        },
+        "settings": {
+          "description": "Setup items only: a fragment merged into the project's .claude/settings.json, so each rule and hook sits next to the entries that justify it. Only these keys are allowed; add one here when an item needs it.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "permissions": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "allow": { "$ref": "#/$defs/rules" },
+                "ask": { "$ref": "#/$defs/rules" },
+                "deny": { "$ref": "#/$defs/rules" }
+              }
+            },
+            "hooks": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "$ref": "#/$defs/hookEvent" },
+              "additionalProperties": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/hookGroup" } }
+            }
+          }
         }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "mode"],
+      "properties": {
+        "path": { "description": "Where the file lands, relative to the project root, with / separators.", "type": "string", "minLength": 1, "maxLength": 200 },
+        "mode": {
+          "description": "managed: the setup owns it, and /sync-setup replaces it while the project hasn't changed it. seeded: written once, then the project's own.",
+          "enum": ["managed", "seeded"]
+        },
+        "executable": { "description": "Write the file with its executable bit set. The source file must have it set too.", "type": "boolean" }
+      }
+    },
+    "rules": {
+      "description": "Permission rules, written as Tool or Tool(specifier), as in Claude Code's settings.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$" }
+    },
+    "hookEvent": {
+      "description": "Hook events from the Claude Code hooks reference, the source of HKS-0002.",
+      "enum": [
+        "SessionStart", "SessionEnd", "Setup", "InstructionsLoaded", "UserPromptSubmit", "UserPromptExpansion",
+        "PreSkillShellCommand", "MessageDisplay", "PreToolUse", "PermissionRequest", "PermissionDenied", "PostToolUse",
+        "PostToolUseFailure", "PostToolBatch", "Notification", "SubagentStart", "SubagentStop", "TaskCreated",
+        "TaskCompleted", "TeammateIdle", "Stop", "StopFailure", "ConfigChange", "CwdChanged", "FileChanged",
+        "DirectoryAdded", "WorktreeCreate", "WorktreeRemove", "PreCompact", "PostCompact", "PreModelSwitch",
+        "PostModelSwitch", "Elicitation", "ElicitationResult"
+      ]
+    },
+    "hookGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hooks"],
+      "properties": {
+        "matcher": { "type": "string" },
+        "hooks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/hookHandler" } }
+      }
+    },
+    "hookHandler": {
+      "description": "Command hooks only, for now. Add other handler types when an item needs one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "command"],
+      "properties": {
+        "type": { "const": "command" },
+        "command": { "type": "string", "minLength": 1 },
+        "timeout": { "type": "integer", "minimum": 1, "maximum": 3600 }
       }
     }
   }
